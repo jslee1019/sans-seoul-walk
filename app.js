@@ -23,10 +23,14 @@ const pad=i=>String(i+1).padStart(2,'0');
 function msg(t,ms=2100){
  clearTimeout(noticeTimer);$('#notice').textContent=t;$('#notice').classList.add('show');noticeTimer=setTimeout(()=>$('#notice').classList.remove('show'),ms)
 }
+let quality=1,settle=0,slowFrames=0;
 function updateSize(){
  const r=el.getBoundingClientRect();viewW=r.width;viewH=r.height;
  const scale=renderer.software?Math.min(1,850/Math.max(viewW,viewH)):Math.min(devicePixelRatio,2,Math.sqrt((free?2900000:5300000)/(viewW*viewH)));
- el.width=Math.max(1,Math.round(scale*viewW));el.height=Math.max(1,Math.round(scale*viewH));repaint()
+ const factor=scale*(free?quality:1);
+ const w=Math.max(1,Math.round(factor*viewW)),h=Math.max(1,Math.round(factor*viewH));
+ if(el.width!==w||el.height!==h){el.width=w;el.height=h}
+ repaint()
 }
 function repaint(){if(!frame)frame=requestAnimationFrame(render)}
 function near(){return points.reduce((a,b)=>distance(a)<distance(b)?a:b)}
@@ -119,8 +123,23 @@ function move(dt){
  return true
 }
 function render(now){
- frame=0;const dt=Math.min(.046,(now-last)/1000||0);last=now;
- if(free&&move(dt))repaint();
+ frame=0;
+ // Substep elapsed time for consistent walking speed and reliable collision at low FPS.
+ const dt=last?clamp((now-last)/1000,0,.28):.016;
+ last=now;
+ let moving=false;
+ if(free){
+  const steps=Math.max(1,Math.ceil(dt/.022));
+  for(let k=0;k<steps;k++)moving=move(dt/steps)||moving;
+  if(moving){
+   clearTimeout(settle);
+   if(dt>.052 && ++slowFrames>=3 && quality>.56){quality=Math.max(.55,quality*.76);slowFrames=0;updateSize()}
+   repaint()
+  }else if(quality!==1){
+   clearTimeout(settle);settle=setTimeout(()=>{quality=1;slowFrames=0;updateSize()},180)
+  }
+ }
+ if(!moving)last=0;
  const aspect=viewW/viewH,scale=Math.tan(fov*.5*rad);
  fr=[scale*Math.min(1,aspect),scale*Math.min(1,1/aspect)];
  const basis=vectors(yaw,pitch);
