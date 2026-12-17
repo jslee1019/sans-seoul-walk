@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SANS — 더현대 서울 B1 · 공간 둘러보기</title>
+<meta name="description" content="산스 매장을 360°로 둘러보고 진열장과 바 사이를 직접 걸어 보세요.">
+<meta name="theme-color" content="#121210">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="./assets/sans.svg">
+<link rel="preload" href="./assets/front.webp" as="image">
+<link rel="stylesheet" href="./room.css">
+</head>
+<body>
+<main id="space" aria-label="산스 매장 가상 투어">
+<div class="scene" id="poster"></div>
+<canvas id="stage" class="scene" tabindex="0" aria-label="매장 전경. 드래그하면 시선이 바뀌고 방향키로 이동합니다."></canvas>
+<div id="pins"></div><div id="shadow"></div>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M3 10V3h18v18h-6m-6 0H3V10m6-7v7h5m2 5h5M3 15h6v2"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></symbol>
+<symbol id="i-exit" viewBox="0 0 24 24"><path d="M3 8h5V3m13 5h-5V3M3 16h5v5m13-5h-5v5"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.78 2.78 0 1 1 4.5 2.25C12.6 12.1 12 12.6 12 14m0 3v.1"/></symbol>
+<symbol id="i-walk" viewBox="0 0 24 24"><circle cx="14.5" cy="3.5" r="1.7"/><path d="m6 12 1-3 4.5-2.4q1.6-.5 2.5 1l2 3.4 3 1M12 7.2l-1.5 6.4 4.4 3.3 1.2 5M10 14l-1.2 4-3.3 3.4"/></symbol>
+<symbol id="i-orbit" viewBox="0 0 24 24"><path d="M9 17c-4.1-.7-7-2.7-7-5 0-3 4.5-5.5 10-5.5S22 9 22 12c0 2.9-4.2 5.3-9.4 5.5m2-3.6-3.3 3.6 3.3 3.2M12 3v7"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7" stroke-width="2.4"/></symbol>
+<symbol id="i-turn" viewBox="0 0 24 24"><path d="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5"/></symbol>
+</defs></svg>
+<header><button id="home" title="처음으로" aria-label="산스 매장 첫 화면"><img src="./assets/sans.svg" alt="SANS"></button><span class="place">더현대 서울 B1</span>
+<div class="tools">
+<button class="glass" id="map" aria-label="평면도 열기" title="평면도 (M)"><svg><use href="#i-map"/></svg><span>평면도</span></button>
+<button class="glass round" id="help" aria-label="조작 방법" title="조작 방법"><svg><use href="#i-help"/></svg></button>
+<button class="glass round" id="full" aria-label="전체 화면" title="전체 화면 (F)"><svg><use href="#i-full"/></svg></button>
+</div></header>
+<div id="hint"><svg><use href="#i-turn"/></svg><span>드래그하여 둘러보기</span></div>
+<div id="joy" aria-label="걷기 조이스틱"><i></i></div>
+<footer>
+<div id="caption" aria-live="polite"><div id="index"></div><h1></h1></div>
+<nav id="rail" class="glass" aria-label="시점 선택"></nav>
+<button id="mode" class="glass"><svg><use href="#i-walk"/></svg><span>자유 이동</span></button>
+</footer>
+<div id="notice" role="status"></div>
+<div id="loading"><img src="./assets/sans.svg" alt="SANS"><div></div></div>
+</main>
+<dialog id="panel">
+<div class="dialogtop"><h2>평면도</h2><button class="round" aria-label="닫기" id="close"><svg><use href="#i-close"/></svg></button></div>
+<section id="mapbody"><div id="plan">
+<svg viewBox="0 0 400 460">
+<path d="M30 210V47H370V210h-40M30 210h40" stroke="#171815" stroke-width="5" fill="none"/>
+<path d="M45 67h275V47H45zM30 68h15v136H30zM355 68h15v136h-15z" fill="#575750"/>
+<path d="M97.5 140h205v40h-205z" fill="#22231f"/><path d="M320 66h35V47M30 209h40m260 0h40" stroke-width="3" fill="none" stroke="#75756e"/>
+<path d="M30 211h340" fill="none" stroke="#817c74" stroke-dasharray="3 4"/><g fill="#fff"><circle cx="125" cy="158" r="5"/><circle cx="175" cy="158" r="5"/><circle cx="225" cy="158" r="5"/><circle cx="275" cy="158" r="5"/></g>
+<g class="planlabel"><text x="184" y="28">틴케이스</text><text x="14" y="137" transform="rotate(-90,14,137)">하드박스</text><text x="386" y="137" transform="rotate(90,386,137)">원물장</text><text x="200" y="173" fill="white">바</text><text x="200" y="310">입구</text></g></svg>
+<div id="compass"></div></div>
+<p id="selection"></p><button id="toView">이 위치에서 보기</button></section>
+<section id="tips">
+<div><b>시선 바꾸기</b><p>화면을 누른 채 상하좌우로 움직이세요. 마우스 휠이나 두 손가락으로 확대할 수 있습니다.</p></div>
+<div><b>360° 둘러보기</b><p>바닥의 화살표나 아래 사진을 누르면 해당 위치로 이동합니다. 숫자 1–9로도 시점을 선택할 수 있습니다.</p></div>
+<div><b>자유 이동</b><p>W · A · S · D 또는 방향키를 누르면 이동합니다. 바닥을 더블 클릭해도 걸어갈 수 있습니다. 휴대폰에서는 왼쪽 조이스틱으로 걷고 오른손으로 시선을 돌리세요.</p></div>
+<div><b>다시 360° 보기</b><p>가장 가까운 지점에서 정밀 렌더로 돌아갑니다. 왼쪽 위 산스 로고를 누르면 처음으로 돌아갑니다.</p></div>
+</section>
+</dialog>
+<script type="module" src="./app.js"></script>
+</body></html>

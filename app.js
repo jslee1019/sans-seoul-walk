@@ -1,0 +1,213 @@
+import {vectors,createRenderer,image} from './engine.js';
+const $=s=>document.querySelector(s);
+const el=$('#stage'),panel=$('#panel'),space=$('#space'),rail=$('#rail');
+const rad=Math.PI/180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const points=[
+ ['front','매장 정면',0,-4.28,0,3,87,[2,4,8,1]],
+ ['angle','파사드',2.94,-3.11,-37,3,85,[0,2,8]],
+ ['bar','바 앞',0,-.52,0,2,100,[3,4,8,0]],
+ ['tray','원물 트레이',-1.16,-.06,-14,-30,93,[4,2,0]],
+ ['left','왼쪽 입구',-2.03,.18,-44,3,92,[5,3,2,0]],
+ ['box','하드박스',-2.18,1.93,-84,2,90,[4,6]],
+ ['tin','틴케이스',0,1.85,0,6,91,[5,7]],
+ ['jar','원물장',2.18,1.93,88,2,90,[8,6]],
+ ['right','오른쪽 입구',2.03,.18,41,0,92,[2,7,0,1]]
+].map(([id,name,x,y,yaw,pitch,fov,links],i)=>({id,name,x,y,yaw:yaw*rad,pitch:pitch*rad,fov,links,i}));
+
+let renderer;
+try{renderer=createRenderer(el)}catch(e){$('#loading').innerHTML='<p>화면을 다시 불러와 주세요.</p>';throw e}
+if(renderer.software){$('#mode').style.display='none';$('#tips div:nth-child(3)').hidden=true;$('#tips div:nth-child(4)').hidden=true}
+const eye=[0,-4.28,1.55],keys=new Set(),touch=new Map(),thumbs=[],pins=[],spots=[],joystick=[0,0];
+let active=0,free=false,yaw=0,pitch=0,fov=87,request=0,sel=0,fr=[1,1],viewW,viewH,zoom=0,first=true,frame=0,last=0,noticeTimer,hideHint,loading=false;
+const pad=i=>String(i+1).padStart(2,'0');
+function msg(t,ms=2100){
+ clearTimeout(noticeTimer);$('#notice').textContent=t;$('#notice').classList.add('show');noticeTimer=setTimeout(()=>$('#notice').classList.remove('show'),ms)
+}
+function updateSize(){
+ const r=el.getBoundingClientRect();viewW=r.width;viewH=r.height;
+ const scale=renderer.software?Math.min(1,850/Math.max(viewW,viewH)):Math.min(devicePixelRatio,2,Math.sqrt((free?2900000:5300000)/(viewW*viewH)));
+ el.width=Math.max(1,Math.round(scale*viewW));el.height=Math.max(1,Math.round(scale*viewH));repaint()
+}
+function repaint(){if(!frame)frame=requestAnimationFrame(render)}
+function near(){return points.reduce((a,b)=>distance(a)<distance(b)?a:b)}
+function distance(p){return Math.hypot(p.x-eye[0],p.y-eye[1])}
+function label(){
+ const p=points[active];
+ space.classList.toggle('walking',free);
+ $('h1').textContent=free?'자유 이동':p.name;
+ $('#index').innerHTML=free?'WALK':pad(active)+'<i></i><span>'+pad(points.length-1)+'</span>';
+ $('#mode span').textContent=free?'360° 보기':'자유 이동';
+ $('#mode use').setAttribute('href',free?'#i-orbit':'#i-walk');
+ thumbs.forEach((e,i)=>e.setAttribute('aria-current',String(!free&&i===active)));
+ if(!free){let e=thumbs[active];rail.scrollTo({left:e.offsetLeft+e.clientWidth/2-rail.clientWidth/2,behavior:first?'instant':'smooth'})}
+}
+function hideTips(){$('#hint').classList.remove('show');clearTimeout(hideHint)}
+function hint(text,duration){
+ hideTips();$('#hint span').textContent=text;$('#hint').classList.add('show');hideHint=setTimeout(hideTips,duration)
+}
+async function visit(i,keep=false){
+ const t=++request,p=points[i];loading=true;hideTips();
+ let preview;
+ const busy=setTimeout(()=>{if(request===t&&loading)msg('시점을 불러오는 중…',3000)},650);
+ try{
+  const src='./assets/'+p.id+'.webp';
+  const full=image(src).catch(()=>null);
+  preview=await image('./assets/s-'+p.id+'.webp').catch(()=>null)||await full;
+  if(t!==request)return;if(!preview)throw Error(p.id);
+  rest();renderer.setPhoto(preview);free=false;active=i;
+  const hash=i?'#'+p.id:'';
+  if(location.hash!==hash) history.replaceState(null,'',location.pathname+location.search+hash);
+  eye[0]=p.x;eye[1]=p.y;
+  if(!keep){yaw=p.yaw;pitch=p.pitch;fov=p.fov}
+  loading=false;clearTimeout(busy);$('#notice').classList.remove('show');label();updateSize();
+  el.classList.add('loaded');$('#loading').classList.add('off');
+  if(first){first=false;hint('드래그하여 둘러보기',3700)}
+  const photo=await full;
+  if(t===request&&photo&&photo!==preview){renderer.setPhoto(photo);repaint()}
+ }catch(e){
+  clearTimeout(busy);loading=false;$('#loading').classList.add('off');msg('시점을 불러오지 못했습니다. 다시 선택해 주세요.');console.error(e)
+ }
+}
+async function walk(){
+ if(free||renderer.software)return;
+ const t=++request;
+ hideTips();loading=true;
+ const timer=setTimeout(()=>{if(t===request)msg('공간을 준비하는 중…')},300);
+ try{
+  await renderer.setup();
+  if(t!==request)return;
+  free=true;loading=false;$('#notice').classList.remove('show');fov=83;label();updateSize();
+  msg(matchMedia('(pointer: coarse)').matches?'왼쪽 조이스틱으로 걷고 화면을 밀어 둘러보세요':'W A S D 또는 방향키로 걷고 드래그로 둘러보세요',3000)
+ }catch(e){console.error(e);loading=false;msg('자유 이동을 불러오지 못했습니다. 360° 보기를 이용해 주세요.')}
+ finally{clearTimeout(timer)}
+}
+function toggle(){free?visit(near().i,true):walk()}
+function blocked(x,y){
+ if(x>4.45||x< -4.45||y< -5.65||y>2.695)return true;
+ if(y>-.19&&Math.abs(x)>2.9)return true;
+ if(y>-.19&&y<.33&&Math.abs(x)>2.4)return true;
+ if(y>.51&&y<1.69&&Math.abs(x)<2.24)return true;
+ return false;
+}
+let goal=null;
+function targetAt(x,y){
+ const dx=(2*x/viewW-1)*fr[0],dy=(1-2*y/viewH)*fr[1],m=vectors(yaw,pitch);
+ const dz=m[5]*dy+m[8];
+ if(dz>=-.05){msg('바닥을 두 번 눌러 이동할 수 있습니다.');return}
+ const d=-eye[2]/dz;
+ goal=[eye[0]+d*(m[0]*dx+m[3]*dy+m[6]),eye[1]+d*(m[1]*dx+m[4]*dy+m[7])];
+ repaint()
+}
+el.ondblclick=e=>{if(free)targetAt(e.clientX,e.clientY)};
+function move(dt){
+ const down=(a,b)=>Number(keys.has(a)||keys.has(b));
+ let vx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+joystick[0],vy=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+joystick[1];
+ if(vx||vy)goal=null;
+ if(goal){
+   const a=goal[0]-eye[0],b=goal[1]-eye[1],d=Math.hypot(a,b);
+   if(d<.025){goal=null;return false}
+   const x=eye[0]+a*Math.min(1,1.75*dt/d),y=eye[1]+b*Math.min(1,1.75*dt/d);
+   if(blocked(x,y)){goal=null;return false}
+   eye[0]=x;eye[1]=y;return true
+ }
+ if(!vx&&!vy)return false;
+ const len=Math.max(1,Math.hypot(vx,vy));const step=(keys.has('ShiftLeft')?2.25:1.25)*dt/len;
+ const x=eye[0]+(vx*Math.cos(yaw)+vy*Math.sin(yaw))*step;
+ const y=eye[1]+(vy*Math.cos(yaw)-vx*Math.sin(yaw))*step;
+ if(!blocked(x,eye[1]))eye[0]=x;
+ if(!blocked(eye[0],y))eye[1]=y;
+ return true
+}
+function render(now){
+ frame=0;const dt=Math.min(.046,(now-last)/1000||0);last=now;
+ if(free&&move(dt))repaint();
+ const aspect=viewW/viewH,scale=Math.tan(fov*.5*rad);
+ fr=[scale*Math.min(1,aspect),scale*Math.min(1,1/aspect)];
+ const basis=vectors(yaw,pitch);
+ renderer.draw(eye,basis,fr,free);
+ let used=[];
+ const p=points[active];
+ for(const e of pins)e.style.display='none';
+ if(!free)for(const index of p.links){
+  const a=points[index],btn=pins[index],dx=a.x-eye[0],dy=a.y-eye[1];
+  const z=active===0?-1.224:-1.38;
+  const dp=k=>basis[k]*dx+basis[k+1]*dy+basis[k+2]*z;
+  let d=dp(6);if(d<=.12)continue;
+  let x=viewW*(.5+dp(0)/d/(2*fr[0])),y=viewH*(.5-dp(3)/d/(2*fr[1]));
+  if(x<27||x>viewW-27||y<76||y>viewH-(viewW<=930&&viewH>540?148:89)||used.some(([xx,yy])=>Math.hypot(x-xx,y-yy)<58))continue;
+  used.push([x,y]);btn.style.display='flex';btn.style.transform='translate3d('+(x-25)+'px,'+(y-25)+'px,0)'
+ }
+}
+function rotate(x,y){
+ yaw-=x*Math.min(1.2,fov/86)*3.2/Math.max(viewW,viewH);pitch=clamp(pitch+y*Math.min(1.2,fov/86)*3.2/Math.max(viewW,viewH),-1.55,1.55);repaint()
+}
+function pinch(){const [a,b]=touch.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+el.addEventListener('pointerdown',e=>{
+ hideTips();el.setPointerCapture(e.pointerId);touch.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touch.size===2)zoom=pinch()
+});
+el.addEventListener('pointermove',e=>{
+ const p=touch.get(e.pointerId);if(!p)return;
+ const x=e.clientX-p.x,y=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(touch.size===1)rotate(x,y);
+ if(touch.size===2){const d=pinch();fov=clamp(fov+(zoom-d)*.17,35,114);zoom=d;repaint()}
+});
+for(const k of ['pointerup','lostpointercapture','pointercancel'])el.addEventListener(k,e=>touch.delete(e.pointerId));
+el.addEventListener('wheel',e=>{e.preventDefault();hideTips();fov=clamp(fov+e.deltaY*.039,35,114);repaint()},{passive:false});
+const joy=$('#joy');
+function steer(e){
+ if(!joy.hasPointerCapture(e.pointerId))return;
+ const b=joy.getBoundingClientRect(),x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2;
+ const m=Math.max(32,Math.hypot(x,y));joystick[0]=x/m;joystick[1]=-y/m;
+ joy.firstElementChild.style.transform='translate('+x/m*30+'px,'+y/m*30+'px)';repaint()
+}
+function rest(){goal=null;joystick[0]=joystick[1]=0;joy.firstElementChild.style.transform='';keys.clear();touch.clear()}
+joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);steer(e)};joy.onpointermove=steer;joy.onlostpointercapture=rest;
+function full(){
+ if(document.fullscreenElement)document.exitFullscreen();
+ else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>msg('브라우저에서 전체 화면을 사용할 수 없습니다.'));
+ else space.classList.toggle('clean')
+}
+document.onfullscreenchange=()=>{$('#full use').setAttribute('href',document.fullscreenElement?'#i-exit':'#i-full');updateSize()};
+if(!document.fullscreenEnabled)$('#full').style.display='none';
+function selectSpot(n){sel=n;spots.forEach((e,k)=>e.classList.toggle('on',k===n));$('#selection').innerText=pad(n)+'   '+points[n].name}
+function popup(map){
+ if(panel.open){panel.close();return}
+ rest();hideTips();$('h2').textContent=map?'평면도':'조작 방법';$('#mapbody').hidden=!map;$('#tips').hidden=map;
+ if(map){selectSpot(free?near().i:active);
+ const c=$('#compass');c.style.left=clamp((200+eye[0]*50)/4,6,94)+'%';c.style.top=clamp((215-eye[1]*50)/4.6,7,94)+'%';c.style.transform='translate(-50%,-50%) rotate('+yaw+'rad) translateY(-21px)';c.style.background='#007765';
+ }
+ panel.showModal()
+}
+function button(parent,label,inner,fn){
+ const b=document.createElement('button');b.setAttribute('aria-label',label);b.title=label;b.innerHTML=inner;b.onclick=fn;parent.append(b);return b
+}
+for(const p of points){
+ const i=p.i;
+ thumbs.push(button(rail,p.name,'<img src="./assets/t-'+p.id+'.webp" alt="">',()=>visit(i)));
+ let pin=button($('#pins'),p.name+' 이동','<i><svg><use href="#i-up"/></svg></i><span>'+p.name+'</span>',()=>visit(i));pin.title='';pin.style.display='none';pins.push(pin);
+ let b=button($('#plan'),p.name,String(i+1),()=>selectSpot(i));b.style.left=(200+p.x*50)/4+'%';b.style.top=(215-p.y*50)/4.6+'%';spots.push(b)
+}
+$('#help').onclick=()=>popup(false);$('#map').onclick=()=>popup(true);$('#close').onclick=()=>panel.close();
+$('#toView').onclick=()=>{panel.close();visit(sel)};
+panel.addEventListener('click',e=>{if(e.target!==panel)return;let b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close()});
+$('#full').onclick=full;$('#mode').onclick=toggle;$('#home').onclick=()=>visit(0);
+window.addEventListener('keydown',e=>{
+ if(e.metaKey||e.altKey||e.ctrlKey||panel.open)return;
+ if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','ShiftLeft'].includes(e.code)){
+  e.preventDefault();keys.add(e.code);if(!free&&!loading&&e.code!=='ShiftLeft'){
+   if(renderer.software){if(!e.repeat)visit((active+(['KeyW','KeyD','ArrowUp','ArrowRight'].includes(e.code)?1:8))%9)}
+   else walk()
+  }
+  repaint();return
+ }
+ if(e.repeat)return;
+ if(e.code==='KeyM')popup(true);if(e.code==='KeyF')full();
+ if(e.code==='Escape'&&free)toggle();if(e.code==='KeyH')popup(false);
+ if(/^[1-9]$/.test(e.key))visit(Number(e.key)-1)
+});
+window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',rest);
+window.addEventListener('resize',updateSize);el.addEventListener('webglcontextlost',e=>e.preventDefault());el.addEventListener('webglcontextrestored',()=>location.reload());
+rail.addEventListener('wheel',e=>{if(rail.scrollWidth>rail.clientWidth){rail.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+function jump(){const n=points.findIndex(p=>p.id===location.hash.slice(1));visit(Math.max(n,0))}
+window.addEventListener('hashchange',jump);
+updateSize();jump();

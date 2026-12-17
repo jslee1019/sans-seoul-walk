@@ -1,0 +1,185 @@
+// Coordinates in metres, x to the right, y into the space, z up.
+export function build(){
+ const opaque=[],glass=[],white=[1,1,1],oak=[.226,.181,.155],ebony=[.19,.163,.152],black=[.063,.053,.044],zinc=[.704,.622,.54],silver=[.80,.807,.82],mint=[.73,.925,.898],cream=[1,.923,.808],steel=[1,.976,.931],PI=Math.PI;
+ let target=opaque;
+ const rect=[[0,1],[1,1],[1,0],[0,0]];
+ function quad(a,b,c,d,k,col=white,map=rect){
+  let pos=[a,b,c,d];
+  for(let j of [0,1,2,0,2,3]){
+   const p=pos[j],t=map[j];target.push(p[0],p[1],p[2],t[0],t[1],k,col[0],col[1],col[2]);
+  }
+ }
+ function block(x,y,z,w,d,h,k=0,color=oak){
+  let a=[x,y,z],b=[x+w,y,z],c=[x+w,y+d,z],e=[x,y+d,z],A=[x,y,z+h],B=[x+w,y,z+h],C=[x+w,y+d,z+h],E=[x,y+d,z+h];
+  for(let f of [[a,b,B,A],[b,c,C,B],[c,e,E,C],[e,a,A,E],[A,B,C,E],[a,b,c,e]])quad(...f,k,color)
+ }
+ function tube(x,y,z,r,h,k,col=steel,n=40,rt=r){
+  let base=[x,y,z],top=[x,y,z+h];
+  for(let j=0;j<n;j++){
+   let a=j*PI*2/n,b=(j+1)*PI*2/n;
+   let p=(t,d,l)=>[x+d*Math.cos(t),y+d*Math.sin(t),z+l];
+   const v=p(a,r,0),w=p(b,r,0),A=p(a,rt,h),B=p(b,rt,h);
+   quad(v,w,B,A,k,col);
+   if(k!==14){quad(A,B,top,top,k,col);quad(v,w,base,base,k,col)}
+  }
+ }
+ // Neutral surrounds and stainless portal
+ block(-10.1,-6.32,-.08,20.2,6.32,.08,2,[.594,.556,.532]);
+ block(-10.1,-6.34,0,20.2,.08,3.71,17,[.46,.424,.411]);
+ for(let x of [-10.1,10])block(x,-6.3,0,.10,6.34,3.7,17,[.28,.24,.20]);
+ for(let i=-9;i<=9;i++){
+  block(i-.014,-6.259,0,.028,.006,3.7,5,cream);
+  block(i-.014,-6.25,3.68,.028,5.66,.02,4,black)
+ }
+ block(-10.1,-6.32,3.7,20.2,6.33,.1,17,[.48,.447,.405]);
+ for(let x of [-10.,3.4])block(x,.004,0,6.6,.1,3.72,4,[.12,.106,.092]);
+ for(let x of [-3.4,2.6])block(x,0,0,.8,.114,3.35,3,silver);
+ block(-3.4,0,3.35,6.8,.118,.350,3,silver);
+ quad([2.6625,-.006,1.595],[3.3375,-.006,1.595],[3.3375,-.006,1.755],[2.6625,-.006,1.755],11,[.025,.021,.019]);
+ // Continuous oak floor and the illuminated ceiling
+ block(-3.4,0,-.042,6.8,3.45,.042,1,[.294,.252,.223]);
+ block(-3.4,.11,3.357,6.8,3.5,.08,0,black);
+ block(-3.14,.106,3.35,6.28,.196,.025,3,[.40,.347,.287]);
+ quad([-3.1,.30,3.35],[3.1,.30,3.35],[3.1,2.9,3.35],[-3.1,2.9,3.35],9);
+ // Steel door and die-cut returns
+ block(2.4,2.9,0,.70,.29,2.20,3,zinc);block(2.4,2.9,2.202,.70,.29,1.152,3,zinc);
+ block(2.415,2.896,.925,.01,.006,.115,4,black);
+ for(let x of [-3.4,3.1])block(x,.114,0,.30,.02,3.35,x<0?0:3,x<0?oak:zinc);
+ function shelving(k){
+  const rear=k===6,left=k===7,right=k===8;
+  const start=rear?-3.1:.134,end=rear?2.4:2.9,step=rear?.336:left?.224:.245,rows=rear?7:10;
+  let dep=rear?.26:.286;
+  const point=(u,z,d)=>rear?[u,2.9+d,z]:left?[-3.1-d,u,z]:[3.1+d,3.034-u,z];
+  const uv=(u,z)=>[.5+(u-(rear?-.35:1.517))/(rear?5.61:2.836),.5+(1.675-z)/(rear?2.56938:2.543892)];
+  function face(a,b,c,d,y,m=k,h=white){
+   quad(point(a,c,y),point(b,c,y),point(b,d,y),point(a,d,y),m,h,[uv(a,c),uv(b,c),uv(b,d),uv(a,d)])
+  }
+  function body(a,b,z,v,y,t,m,h){
+   let p=point(a,z,y);
+   if(rear)block(...p,b-a,t,v-z,m,h);
+   else if(left)block(p[0]-t,a,z,t,b-a,v-z,m,h);
+   else block(p[0],3.034-b,z,t,b-a,v-z,m,h)
+  }
+  const mat=right?3:0,col=right?zinc:ebony;
+  body(start,end,0,.447,0,dep,mat,col);
+  body(start,end,2.903,3.35,0,dep,mat,col);
+  body(start,end,.447,2.903,dep,.012,right?5:4,right?mint:black);
+  if(right){
+   for(let j=1;j<7;j++)body(start+j*(end-start)/7,start+j*(end-start)/7+.002,0,.447,-.0008,.002,4,black)
+  }
+  for(let row=0;row<rows;row++){
+   const bag=!right&&row===rows-1;
+   let n=rear?22:bag?11:13,t=right?.010:.016,s=(end-start-t)/n;
+   let z=.447+row*step,base=z+(right?.006:.016),top=base+(bag?.408:step-(right?.006:.016));
+   body(start,end,z,base,0,dep,right?4:0,right?[.405,.62,.59]:oak);
+   if(row===rows-1)body(start,end,top,2.903,0,dep,right?4:0,right?[.405,.62,.59]:oak);
+   for(let i=0;i<=n;i++){
+    let a=start+s*i,b=a+t;
+    body(a,b,base,top,0,dep,right?4:19,right?[.57,.786,.76]:oak);
+    if(i===n)break;
+    let c=a+s,u=(b+c)*.5;
+    if(right){
+     let closed=(row+i)%2===1;
+     if(closed)face(b,c,base,top,.003);
+     else{
+      face(b,c,base,top,.082);
+      face(u-.056,u+.056,base,base+.216,.031);
+      for(let f of [-1,1]){
+       const x=u+f*.056;
+       quad(point(x,base,.031),point(x,base,.081),point(x,base+.216,.081),point(x,base+.216,.031),8,[.82,.895,.86],[uv(x,base),uv(u,base),uv(u,base+.216),uv(x,base+.216)])
+      }
+     }
+     continue
+    }
+    body(b,c,top-.0017,top,.008,.009,5,cream);
+    body(b,c,base,base+.006,dep-.013,.008,5,cream);
+    quad(point(b,base,dep-.001),point(c,base,dep-.001),point(c,top,dep-.001),point(b,top,dep-.001),19,[.266,.229,.194]);
+    if(bag){
+     quad(point(u-.115,base,.023),point(u+.115,base,.023),point(u+.115,base+.350,.071),point(u-.115,base+.350,.071),k,white,[uv(u-.115,base),uv(u+.115,base),uv(u+.115,base+.35),uv(u-.115,base+.35)]);
+     face(u-.115,u+.115,base+.35,top,.071);
+     for(let f of [-1,1]){
+      let x=u+f*.115;
+      quad(point(x,base,.023),point(x,base,.121),point(x,base+.35,.072),point(x,base+.35,.071),4,[.78,.78,.76]);
+     }
+    }else if(left){
+     body(u-.095,u+.095,base,base+.19,.039,.042,4,[.72,.776,.728]);
+     face(u-.095,u+.095,base,base+.19,.0387)
+    }else{
+     const profile=[[.0001,.102],[.006,.103],[.227,.102],[.232,.105],[.243,.092],[.251,.076],[.256,.077],[.289,.077],[.301,.069],[.303,0]];
+     const sideCol=row<2?[.48,.61,.465]:row<4?[.43,.586,.557]:[.53,.64,.60];
+     for(let j=1;j<profile.length;j++){
+      let [lo,r]=profile[j-1],[hi,R]=profile[j];
+      for(let l=-10;l<10;l++){
+       const a=l*PI/20,b=(l+1)*PI/20;
+       let P=(s,z,d)=>point(u+d*Math.sin(s),base+z,.129-d*Math.cos(s));
+       let M=(s,z,d)=>uv(u+d*Math.sin(s)*.992,base+z);
+       quad(P(a,lo,r),P(b,lo,r),P(b,hi,R),P(a,hi,R),k,white,[M(a,lo,r),M(b,lo,r),M(b,hi,R),M(a,hi,R)]);
+      }
+      for(let l=0;l<5;l++){
+       const a=PI*.5+l*PI/5,b=a+PI/5;
+       let P=(s,z,d)=>point(u+d*Math.sin(s),base+z,.129-d*Math.cos(s));
+       quad(P(a,lo,r),P(b,lo,r),P(b,hi,R),P(a,hi,R),4,sideCol)
+      }
+     }
+    }
+   }
+  }
+ }
+ shelving(6);shelving(7);shelving(8);
+
+ // Counter and four tilted tasting trays.
+ block(-2,.75,.20,4,.70,.65,0,ebony);
+ block(-2.05,.70,.85,4.1,.8,.05,0,[.207,.181,.166]);
+ block(-2,.935,0,4,.35,.20,16,[.625,.515,.411]);
+ for(let i=0;i<11;i++)block(-2+i*8/21,.75,0,4/21,.20,.20,15,[.963,.841,.707]);
+ for(let i=0;i<8;i++){
+  block(-1.97+i*.493,1.449,.21,.49,.01,.63,0,oak);
+  block(-1.82+i*.493,1.46,.786,.166,.008,.008,4,black)
+ }
+ for(let n=0;n<4;n++){
+  const x=n-1.5;
+  let l=x-.34,r=x+.34;
+  block(l+.035,.752,.9,.61,.13,.014,5,[1,.876,.65]);
+  block(l+.04,.923,.9,.6,.03,.105,4,[.234,.184,.117]);
+  const front=.724,back=.966,lo=.944,hi=1.037;
+  quad([l,front,lo],[r,front,lo],[r,back,hi],[l,back,hi],10,white,[[0,(n+1)/4],[1,(n+1)/4],[1,n/4],[0,n/4]]);
+  const wood=[.334,.178,.072];
+  block(l,front,lo-.036,.68,.006,.036,0,wood);
+  block(l,back,hi-.036,.68,.006,.036,0,wood);
+  for(let w of [l,r])quad([w,front,lo-.036],[w,back,hi-.036],[w,back,hi],[w,front,lo],0,wood);
+  quad([l,front,lo-.036],[r,front,lo-.036],[r,back,hi-.036],[l,back,hi-.036],0,wood);
+  // P6 stand, upper lighting head, outlet and coil
+  tube(x,1.245,.9,.0254,1.623,12);
+  tube(x,1.245,.9,.05,.007,12);
+  tube(x,1.245,2.501,.026,.022,12);
+  block(x-.008,1.057,2.483,.016,.188,.016,12,steel);
+  tube(x,1.06,2.426,.027,.084,12);
+  tube(x,1.06,2.424,.022,.002,5,white);
+  for(let z of [1.135,2.26])tube(x,1.245,z-.02,.040,.04,12);
+  block(x-.009,1.224,1.126,.018,.164,.018,12,steel);
+  tube(x,1.372,1.088,.006,.045,12);
+  tube(x,1.06,1.30,.012,.114,12);
+  tube(x,1.06,1.318,.08,.078,12);
+  tube(x,1.06,1.393,.084,.009,4,black);
+  tube(x,1.06,1.804,.107,.267,13,[.79,.252,.104]);
+  tube(x,1.06,2.267,.11,.027,12);
+  for(let z of [1.792,2.096]){
+   tube(x,1.06,z-.01025,.142,.0205,12);
+   block(x-.15,1.044,z-.011,.022,.032,.023,12,steel);
+  }
+  const coil=(t,s)=>[x+(.095+.006*Math.cos(s))*Math.sin(t),1.06+(.095+.006*Math.cos(s))*Math.cos(t),1.425+t*.0067+.006*Math.sin(s)];
+  for(let i=0;i<208;i++){
+   let u=i*PI/14,v=u+PI/14;
+   for(let j=0;j<6;j++){
+    let a=j*PI/3,b=a+PI/3;
+    quad(coil(u,a),coil(v,a),coil(v,b),coil(u,b),13,[.84,.269,.074])
+   }
+  }
+  target=glass;
+  for(let [z,w,h,r] of [[1.37,.02,.025,.087],[1.395,.087,.043,.127],[1.438,.127,.035,.135],[1.473,.135,.31,.135],[1.80,.135,.284,.135],[2.106,.135,.091,.135],[2.197,.135,.028,.129],[2.225,.129,.027,.104],[2.252,.104,.047,.104]])tube(x,1.06,z,w,h,14,white,52,r);
+  target=opaque;
+ }
+ const vertices=new Float32Array(opaque.length+glass.length);
+ vertices.set(opaque);vertices.set(glass,opaque.length);
+ return {vertices,solid:opaque.length/9,transparent:glass.length/9}
+}
