@@ -1,4 +1,4 @@
-import {vectors,createRenderer,image} from './engine.js';
+import {vectors,createRenderer,image} from './engine.js?v=r6';
 const $=s=>document.querySelector(s);
 const el=$('#stage'),panel=$('#panel'),space=$('#space'),rail=$('#rail');
 const rad=Math.PI/180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -8,12 +8,14 @@ const points=[
  ['bar','바 앞',0,-.52,0,2,100,[3,4,8,0]],
  ['tray','원물 트레이',-1.16,-.06,-14,-30,93,[4,2,0]],
  ['left','왼쪽 입구',-2.03,.18,-44,3,92,[5,3,2,0]],
- ['box','하드박스',-2.18,1.93,-84,2,90,[4,6]],
- ['tin','틴케이스',0,1.85,0,6,91,[5,7]],
+ ['box','부스터 보틀',-2.18,1.93,-89,-4,108,[4,6]],
+ ['tin','틴케이스',0,1.85,0,-3,102,[5,7]],
  ['jar','원물장',2.18,1.93,88,2,90,[8,6]],
  ['right','오른쪽 입구',2.03,.18,41,0,92,[2,7,0,1]]
 ].map(([id,name,x,y,yaw,pitch,fov,links],i)=>({id,name,x,y,yaw:yaw*rad,pitch:pitch*rad,fov,links,i}));
 
+let wood=new URLSearchParams(location.search).get('finish')==='wood';
+const srcFor=(key,part='')=>'./assets/'+(wood?'wood-':'')+part+key+'.webp';
 let renderer;
 try{renderer=createRenderer(el)}catch(e){$('#loading').innerHTML='<p>화면을 다시 불러와 주세요.</p>';throw e}
 if(renderer.software){$('#mode').style.display='none';$('#tips div:nth-child(3)').hidden=true;$('#tips div:nth-child(4)').hidden=true}
@@ -54,12 +56,12 @@ async function visit(i,keep=false){
  let preview;
  const busy=setTimeout(()=>{if(request===t&&loading)msg('시점을 불러오는 중…',3000)},650);
  try{
-  const src='./assets/'+p.id+'.webp';
+  const src=srcFor(p.id);
   const full=image(src).catch(()=>null);
-  preview=await image('./assets/s-'+p.id+'.webp').catch(()=>null)||await full;
+  preview=await image(srcFor(p.id,'s-')).catch(()=>null)||await full;
   if(t!==request)return;if(!preview)throw Error(p.id);
   rest();renderer.setPhoto(preview);free=false;active=i;
-  const hash=i?'#'+p.id:'';
+  const hash=i?'#'+(p.id==='box'?'booster':p.id):'';
   if(location.hash!==hash) history.replaceState(null,'',location.pathname+location.search+hash);
   eye[0]=p.x;eye[1]=p.y;
   if(!keep){yaw=p.yaw;pitch=p.pitch;fov=p.fov}
@@ -140,10 +142,14 @@ function render(now){
   }
  }
  if(!moving)last=0;
- const aspect=viewW/viewH,scale=Math.tan(fov*.5*rad);
+ const aspect=viewW/viewH;
+ // Keep the two merchandise walls visible on first entry in portrait view.
+ const extra=!free && active===0 ? clamp(2*Math.atan(.59/aspect)/rad-points[0].fov,0,26) : 0;
+ const fraction=Math.min((fov-35)/(points[0].fov-35),(114-fov)/(114-points[0].fov));
+ const scale=Math.tan((fov+extra*fraction)*.5*rad);
  fr=[scale*Math.min(1,aspect),scale*Math.min(1,1/aspect)];
  const basis=vectors(yaw,pitch);
- renderer.draw(eye,basis,fr,free);
+ renderer.draw(eye,basis,fr,free,wood);
  let used=[];
  const p=points[active];
  for(const e of pins)e.style.display='none';
@@ -202,7 +208,7 @@ function button(parent,label,inner,fn){
 }
 for(const p of points){
  const i=p.i;
- thumbs.push(button(rail,p.name,'<img src="./assets/t-'+p.id+'.webp" alt="">',()=>visit(i)));
+ thumbs.push(button(rail,p.name,'<img src="'+srcFor(p.id,'t-')+'?v=r6" alt="">',()=>visit(i)));
  let pin=button($('#pins'),p.name+' 이동','<i><svg><use href="#i-up"/></svg></i><span>'+p.name+'</span>',()=>visit(i));pin.title='';pin.style.display='none';pins.push(pin);
  let b=button($('#plan'),p.name,String(i+1),()=>selectSpot(i));b.style.left=(200+p.x*50)/4+'%';b.style.top=(215-p.y*50)/4.6+'%';spots.push(b)
 }
@@ -227,6 +233,19 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',rest);
 window.addEventListener('resize',updateSize);el.addEventListener('webglcontextlost',e=>e.preventDefault());el.addEventListener('webglcontextrestored',()=>location.reload());
 rail.addEventListener('wheel',e=>{if(rail.scrollWidth>rail.clientWidth){rail.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
-function jump(){const n=points.findIndex(p=>p.id===location.hash.slice(1));visit(Math.max(n,0))}
+function reflectFinish(){
+ for(const b of document.querySelectorAll('#finishes button'))b.setAttribute('aria-pressed',String((b.dataset.finish==='wood')===wood));
+ $('#poster').style.backgroundImage='url('+srcFor('cover')+'?v=r6)';
+ thumbs.forEach((b,j)=>b.querySelector('img').src=srcFor(points[j].id,'t-')+'?v=r6')
+}
+reflectFinish();
+for(const b of document.querySelectorAll('#finishes button'))b.onclick=()=>{
+ const next=b.dataset.finish==='wood';if(next===wood||loading)return;
+ wood=next;
+ const url=new URL(location.href);url.searchParams.set('finish',wood?'wood':'steel');
+ history.replaceState(null,'',url);reflectFinish();
+ if(free)repaint();else visit(active,true)
+};
+function jump(){const key=location.hash.slice(1);const n=points.findIndex(p=>p.id===(key==='booster'?'box':key));visit(Math.max(n,0))}
 window.addEventListener('hashchange',jump);
 updateSize();jump();

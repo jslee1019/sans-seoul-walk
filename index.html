@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#121210">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="./assets/sans.svg">
-<link rel="preload" href="./assets/front.webp" as="image">
-<link rel="stylesheet" href="./room.css">
+
+<link rel="stylesheet" href="./room.css?v=r6">
 </head>
 <body>
 <main id="space" aria-label="산스 매장 가상 투어">
@@ -29,6 +29,10 @@
 </defs></svg>
 <header><button id="home" title="처음으로" aria-label="산스 매장 첫 화면"><img src="./assets/sans.svg" alt="SANS"></button><span class="place">더현대 서울 B1</span>
 <div class="tools">
+<div id="finishes" class="glass" role="group" aria-label="우측 벽 마감">
+<button data-finish="steel" aria-pressed="true"><i></i>스틸</button>
+<button data-finish="wood" aria-pressed="false"><i></i>블랙우드</button>
+</div>
 <button class="glass" id="map" aria-label="평면도 열기" title="평면도 (M)"><svg><use href="#i-map"/></svg><span>평면도</span></button>
 <button class="glass round" id="help" aria-label="조작 방법" title="조작 방법"><svg><use href="#i-help"/></svg></button>
 <button class="glass round" id="full" aria-label="전체 화면" title="전체 화면 (F)"><svg><use href="#i-full"/></svg></button>
@@ -51,7 +55,7 @@
 <path d="M45 67h275V47H45zM30 68h15v136H30zM355 68h15v136h-15z" fill="#575750"/>
 <path d="M97.5 140h205v40h-205z" fill="#22231f"/><path d="M320 66h35V47M30 209h40m260 0h40" stroke-width="3" fill="none" stroke="#75756e"/>
 <path d="M30 211h340" fill="none" stroke="#817c74" stroke-dasharray="3 4"/><g fill="#fff"><circle cx="125" cy="158" r="5"/><circle cx="175" cy="158" r="5"/><circle cx="225" cy="158" r="5"/><circle cx="275" cy="158" r="5"/></g>
-<g class="planlabel"><text x="184" y="28">틴케이스</text><text x="14" y="137" transform="rotate(-90,14,137)">하드박스</text><text x="386" y="137" transform="rotate(90,386,137)">원물장</text><text x="200" y="173" fill="white">바</text><text x="200" y="310">입구</text></g></svg>
+<g class="planlabel"><text x="184" y="28">틴케이스</text><text x="14" y="137" transform="rotate(-90,14,137)">부스터 보틀</text><text x="386" y="137" transform="rotate(90,386,137)">원물장</text><text x="200" y="173" fill="white">바</text><text x="200" y="310">입구</text></g></svg>
 <div id="compass"></div></div>
 <p id="selection"></p><button id="toView">이 위치에서 보기</button></section>
 <section id="tips">
@@ -61,5 +65,5 @@
 <div><b>다시 360° 보기</b><p>가장 가까운 지점에서 정밀 렌더로 돌아갑니다. 왼쪽 위 산스 로고를 누르면 처음으로 돌아갑니다.</p></div>
 </section>
 </dialog>
-<script type="module" src="./app.js?v=2"></script>
+<script type="module" src="./app.js?v=r6"></script>
 </body></html>

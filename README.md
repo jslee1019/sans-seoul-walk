@@ -1,8 +1,10 @@
 # SANS — 더현대 서울 B1
 
-[매장 둘러보기](https://jslee1019.github.io/sans-seoul-walk/) · [좌측 제품장](https://jslee1019.github.io/sans-seoul-walk/#box) · [후면 제품장](https://jslee1019.github.io/sans-seoul-walk/#tin)
+[매장 둘러보기](https://jslee1019.github.io/sans-seoul-walk/) · [좌측 제품장](https://jslee1019.github.io/sans-seoul-walk/#booster) · [후면 제품장](https://jslee1019.github.io/sans-seoul-walk/#tin)
 
-매장 시안을 360°로 둘러보고 매장 안을 직접 걸어 볼 수 있습니다.
+[스틸](https://jslee1019.github.io/sans-seoul-walk/?finish=steel) · [블랙우드](https://jslee1019.github.io/sans-seoul-walk/?finish=wood)
+
+화면 상단에서 우측 벽 마감을 바꿀 수 있습니다. 360° 보기와 자유 이동 모두 같은 자리에서 두 소재를 비교할 수 있습니다.
 
 - 화면을 드래그해 시선을 돌리고 휠이나 두 손가락으로 확대합니다.
 - 하단 사진, 평면도, 숫자키 1–9로 아홉 개의 지점 중 하나를 선택합니다.

@@ -44,7 +44,8 @@ in vec2 uv;
 flat in int id;
 in vec3 color;
 uniform vec3 eye;
-uniform sampler2D rear,boxwall,jars,ceiling,trays,mark,grain,alloy;
+uniform bool wood;
+uniform sampler2D rear,bottlewall,jars,ceiling,trays,mark,grain,alloy;
 out vec4 frag;
 float sq(float f){return f*f;}
 float g(float v,float w){return exp(-sq(v/w));}
@@ -56,7 +57,9 @@ void main(){
  float W=p.x,Y=p.y,Z=p.z;
  float edge=min(3.1-abs(W),2.9-Y);
  float wall=step(.54,abs(N.x))*Y+step(.54,abs(N.y))*W;
- if(id<=1){
+ bool timber=wood && id==3 && W>2.39 && Y>.115 && (Z<3.348 || Y>.32);
+ if(timber)c=vec3(.096,.101,.115);
+ if(id<=1 || timber){
   vec2 co=(id==1 || abs(N.z)>.65)?vec2(W,Y):vec2(wall,Z);
   float row=floor(co.y/.15);
   float tex=texture(grain,co*vec2(.31,1.46)+vec2(id==1?row*.163:0.,.08)).r;
@@ -67,15 +70,13 @@ void main(){
    c*=.63+.37*smoothstep(.0,.0028,min(b.x,b.y));
    float d=length(max(abs(p.xy-vec2(0,1.1))-vec2(2.,.35),0.));
    c*=.55+.50*smoothstep(0.,.67,d); c+=.036*g(W,2.35)*g(Y,.52);
-   c+=vec3(.26,.192,.133)*g(Y-.68,.31)*g(mod(W+.1905,.381)-.1905,.11)*step(abs(W),2.);
    c+=vec3(.04,.17,.15)*g(W-3.,.59);
    c*=.49+.51*smoothstep(-.05,.48,edge);
   }else{
    c*=.87+.14*Z;
    if(abs(W)>3.08||Y>2.88)c*=.80+.13*smoothstep(.0,.40,Z)+.23*g(Z-3.04,.38)-.21*g(3.35-Z,.06);
    else if(Z>.21&&Z<.85)c*=.86+.11*Z-.32*g(Z-.84,.057);
-   if(Z>.89&&Z<.91) c+=vec3(.45,.31,.16)*g(Y-.761,.055)*g(mod(W,1.)-.5,.23);
-   if(abs(N.z)<.6&&Z>.25) c*=.76+.24*smoothstep(.0,.004,abs(mod(Z+.09,.18)-.09));
+   if(!timber&&abs(N.z)<.6&&Z>.25) c*=.76+.24*smoothstep(.0,.004,abs(mod(Z+.09,.18)-.09));
   }
  }else if(id==2){
   vec2 v=abs(mod(p.xy+.30,.6)-.30);
@@ -92,13 +93,15 @@ void main(){
    c*=1.-.165*g(Z-3.32,.046)-.1*g(abs(W)-2.6,.044);
    c*=1.-.21*step(.5,abs(N.x));
   } else {
-   c*=.52+.30*t+.16*soft+.19*g(Z-2.57,1.2)+.045*R.x;
+   float line=texture(alloy,vec2(1.5*Z,wall*16.)).r;
+   c*=.45+.057*t+.03*soft+.05*line+.55*g(Z-3.08,.72)+.19*g(wall-.71,.82)+.08*R.x+.16*R.z;
+   c+=vec3(.027,.083,.076)*g(W-3.1,.42)*g(Z-1.7,1.04);
    c*=1.-.28*g(3.35-Z,.12)-.23*g(Z,.18);
    if(W>3.094)c+=vec3(.008,.055,.048)*g(Z-.45,.35);
   }
  }else if(id==5){c*=1.06;}
  else if(id==6){c*=texture(rear,uv).rgb;}
- else if(id==7){c*=texture(boxwall,uv).rgb;}
+ else if(id==7){c*=texture(bottlewall,uv).rgb;}
  else if(id==8){c*=texture(jars,uv).rgb;}
  else if(id==9){
    vec2 b=abs(fract(uv*vec2(31.,13.)+.5)-.5);
@@ -116,11 +119,21 @@ void main(){
    c=vec3(.28,.40,.37)+1.12*shine+.31*fres;
    alpha=.078+.75*shine+.69*fres;
   }else c*=intensity;
- }else if(id==13){c*=.39+.60*smoothstep(1.808,2.095,Z)+.31*pow(.5+.5*R.x,4.); c+=vec3(.17,.13,.11)*pow(.5+.5*sin(R.x*12.),17.);}
- else if(id==15){c*=.4+.77*pow(max(0.,Z/.202),2.6);}
+ }else if(id==13){c*=.75+.25*smoothstep(1.808,2.095,Z)+.31*pow(.5+.5*R.x,4.); c+=vec3(.17,.13,.11)*pow(.5+.5*sin(R.x*12.),17.);}
+ else if(id==15){c*=.78+.12*Z-.22*g(Z-.20,.028);}
  else if(id==16){c*=.05+.34*pow(max(0.,Z/.204),2.5);}
  else if(id==17){c*=.48+.5*g(Z-2.,1.9);c+=vec3(.2,.18,.16)*g(W,3.6)*g(Y,.36);}
  else if(id==19){c*=.63+.22*texture(grain,uv).r+.79*g(uv.y,.14)+.27*g(uv.y-1.,.18);}
+ else if(id==20||id==21){
+  bool tin=id==21;
+  float peak=tin?.38:.33;
+  float distribution=g(uv.x-(tin?.63:.49),tin?.32:.39);
+  float direct=g(1.-uv.y-peak,tin?.255:.286)*distribution;
+  float soft=g(1.-uv.y-.48,.44)*distribution;
+  vec3 radiance=vec3(1.,.46,.142)*direct*1.94+vec3(.39,.198,.088)*soft;
+  c=sqrt(vec3(.005,.005,.006)+radiance/(.78+radiance));
+  c*=.96+.06*texture(grain,uv).r;
+ }
  frag=vec4(c,alpha);
 }`;
 export function vectors(yaw,pitch){
@@ -129,7 +142,7 @@ export function vectors(yaw,pitch){
 }
 export function image(src){
  return new Promise((resolve,reject)=>{
- const pic=new Image();pic.onload=()=>resolve(pic);pic.onerror=()=>reject(new Error(src));pic.src=src;
+ const pic=new Image();pic.onload=()=>resolve(pic);pic.onerror=()=>reject(new Error(src));pic.src=src+'?v=r6';
  })
 }
 export function createRenderer(canvas){
@@ -170,26 +183,28 @@ export function createRenderer(canvas){
   G.activeTexture(G.TEXTURE0);tex=texture(pic,false,true)
  }
  async function setup(){
-  const [mod,...pics]=await Promise.all([import('./shop.js'),...['rear.webp','boxes.webp','archive.webp','ceiling.webp','trays.webp','mark.png','grain.webp','alloy.webp'].map(x=>image('./assets/'+x))]);
+  const [mod,...pics]=await Promise.all([import('./shop.js?v=r6'),...['rear.webp','bottles.webp','archive.webp','ceiling.webp','trays.webp','mark.png','grain.webp','alloy.webp'].map(x=>image('./assets/'+x))]);
   images=pics.map((v,i)=>texture(v,i>5));walk=program(sceneVS,sceneFS);
   let result=mod.build();mesh=G.createVertexArray();G.bindVertexArray(mesh);
   const buf=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,buf);G.bufferData(G.ARRAY_BUFFER,result.vertices,G.STATIC_DRAW);
+  const index=G.createBuffer();G.bindBuffer(G.ELEMENT_ARRAY_BUFFER,index);
+  G.bufferData(G.ELEMENT_ARRAY_BUFFER,result.indices,G.STATIC_DRAW);
   nOpaque=result.solid;nGlass=result.transparent;
   [3,2,1,3].forEach((size,i)=>{G.vertexAttribPointer(i,size,G.FLOAT,false,36,[0,12,20,24][i]);G.enableVertexAttribArray(i)});
   G.bindVertexArray(null);G.useProgram(walk);
-  ['rear','boxwall','jars','ceiling','trays','mark','grain','alloy'].forEach((k,i)=>G.uniform1i(loc(walk,k),i))
+  ['rear','bottlewall','jars','ceiling','trays','mark','grain','alloy'].forEach((k,i)=>G.uniform1i(loc(walk,k),i))
  }
- function draw(eye,basis,fr,free){
+ function draw(eye,basis,fr,free,wood){
   let p=free&&walk?walk:tour;
   G.viewport(0,0,canvas.width,canvas.height);
   G.useProgram(p);G.uniformMatrix3fv(loc(p,'basis'),false,basis);G.uniform2fv(loc(p,'fr'),fr);
   if(p===walk){
    G.enable(G.DEPTH_TEST);G.clearColor(.14,.14,.14,1);G.clear(G.COLOR_BUFFER_BIT|G.DEPTH_BUFFER_BIT);
-   G.uniform3fv(loc(walk,'eye'),eye);
+   G.uniform3fv(loc(walk,'eye'),eye);G.uniform1i(loc(walk,'wood'),wood?1:0);
    images.forEach((t,i)=>{G.activeTexture(G.TEXTURE0+i);G.bindTexture(G.TEXTURE_2D,t)});
-   G.bindVertexArray(mesh);G.drawArrays(G.TRIANGLES,0,nOpaque);
+   G.bindVertexArray(mesh);G.drawElements(G.TRIANGLES,nOpaque,G.UNSIGNED_INT,0);
    G.enable(G.BLEND);G.blendFunc(G.SRC_ALPHA,G.ONE_MINUS_SRC_ALPHA);G.depthMask(false);
-   G.drawArrays(G.TRIANGLES,nOpaque,nGlass);G.depthMask(true);G.disable(G.BLEND);G.bindVertexArray(null);
+   G.drawElements(G.TRIANGLES,nGlass,G.UNSIGNED_INT,nOpaque*4);G.depthMask(true);G.disable(G.BLEND);G.bindVertexArray(null);
   }else if(tex){
    G.disable(G.DEPTH_TEST);G.activeTexture(G.TEXTURE0);G.bindTexture(G.TEXTURE_2D,tex);G.drawArrays(G.TRIANGLES,0,3)
   }
