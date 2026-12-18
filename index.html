@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="./assets/sans.svg">
 
-<link rel="stylesheet" href="./room.css?v=r6">
+<link rel="stylesheet" href="./room.css?v=r6b">
 </head>
 <body>
 <main id="space" aria-label="산스 매장 가상 투어">
@@ -37,6 +37,32 @@
 <button class="glass round" id="help" aria-label="조작 방법" title="조작 방법"><svg><use href="#i-help"/></svg></button>
 <button class="glass round" id="full" aria-label="전체 화면" title="전체 화면 (F)"><svg><use href="#i-full"/></svg></button>
 </div></header>
+<button type="button" id="mini" aria-label="현재 위치와 방향, 평면도 확대" title="평면도 확대">
+<svg id="miniSvg" viewBox="-4.22 -4.8 8.44 7.3" aria-hidden="true">
+ <defs>
+  <radialGradient id="range"><stop offset="5%" stop-color="#85ffe0" stop-opacity=".72"/><stop offset="100%" stop-color="#85ffe0" stop-opacity=".01"/></radialGradient>
+ </defs>
+ <g transform="scale(1,-1)" stroke-linejoin="miter" stroke-linecap="butt">
+  <path d="M-3.4 0V4.2H3.4V0Z" fill="#ffffff10"/>
+  <path d="M-3.4 0V4.2H3.4V0H2.6M-3.4 0H-2.6" stroke="#e6e7e6" stroke-width=".076"/>
+  <path d="M-3.4 0H-3.1V2.9H2.4V3.3H-3.4Z M3.1 0H3.4V3.3H3.1Z" fill="#c5c9c7" opacity=".73"/>
+  <path d="M-3.3 3.3h5.5v.28h-5.5z" fill="#979c99"/>
+  <path d="M-2.6 0H2.6" stroke="#eee8" stroke-width=".045" stroke-dasharray=".10 .11"/>
+  <rect x="-2.05" y=".7" width="4.1" height=".8" rx=".055" fill="#fcfcf6" opacity=".82"/>
+  <path d="M-1.5 1.06h.01m.99 0h.01m.99 0h.01m.99 0h.01" stroke="#363935" stroke-width=".27" stroke-linecap="round"/>
+  <path id="miniLeaf" d="M3.098 2.945H2.402" stroke="#ffcf81" stroke-width=".125"/>
+ </g>
+ <g id="miniEye">
+  <path id="beam" fill="url(#range)"/>
+  <circle r=".202" fill="#8affe1" stroke="#0b2622" stroke-width=".082"/>
+  <path d="M0 -.58L.213 -.279 0 -.333 -.213 -.279Z" fill="#8affe1" stroke="#092e26" stroke-width=".04"/>
+ </g>
+</svg><span id="miniPlace"></span>
+</button>
+<div id="access" hidden>
+ <button type="button" id="door"><kbd>E</kbd><span>창고 문 열기</span></button>
+ <button type="button" id="pass" hidden>창고 들어가기</button>
+</div>
 <div id="hint"><svg><use href="#i-turn"/></svg><span>드래그하여 둘러보기</span></div>
 <div id="joy" aria-label="걷기 조이스틱"><i></i></div>
 <footer>
@@ -51,19 +77,25 @@
 <div class="dialogtop"><h2>평면도</h2><button class="round" aria-label="닫기" id="close"><svg><use href="#i-close"/></svg></button></div>
 <section id="mapbody"><div id="plan">
 <svg viewBox="0 0 400 460">
-<path d="M30 210V47H370V210h-40M30 210h40" stroke="#171815" stroke-width="5" fill="none"/>
-<path d="M45 67h275V47H45zM30 68h15v136H30zM355 68h15v136h-15z" fill="#575750"/>
-<path d="M97.5 140h205v40h-205z" fill="#22231f"/><path d="M320 66h35V47M30 209h40m260 0h40" stroke-width="3" fill="none" stroke="#75756e"/>
-<path d="M30 211h340" fill="none" stroke="#817c74" stroke-dasharray="3 4"/><g fill="#fff"><circle cx="125" cy="158" r="5"/><circle cx="175" cy="158" r="5"/><circle cx="225" cy="158" r="5"/><circle cx="275" cy="158" r="5"/></g>
-<g class="planlabel"><text x="184" y="28">틴케이스</text><text x="14" y="137" transform="rotate(-90,14,137)">부스터 보틀</text><text x="386" y="137" transform="rotate(90,386,137)">원물장</text><text x="200" y="173" fill="white">바</text><text x="200" y="310">입구</text></g></svg>
+<g transform="translate(200 204) scale(42 -42)">
+ <path d="M-3.4 0V4.2H3.4V0H2.6M-3.4 0H-2.6" stroke="#171815" stroke-width=".09" fill="none"/>
+ <path d="M-3.4 .11h.3V2.9H2.4V3.3H-3.4Z M3.1 .11h.3V3.3h-.3Z" fill="#575750"/>
+ <path d="M-3.3 3.3h5.5v.28h-5.5z" fill="#c7c7c2"/>
+ <path id="planLeaf" d="M3.098 2.945H2.402" stroke="#ac7228" fill="none" stroke-width=".08"/>
+ <path d="M-2.05 .7h4.1v.8h-4.1z" fill="#22231f"/>
+ <path d="M-1.5 1.06h.01m.99 0h.01m.99 0h.01m.99 0h.01" stroke="white" stroke-width=".228" stroke-linecap="round"/>
+ <path d="M-2.6 0H2.6" stroke="#817c74" stroke-width=".035" stroke-dasharray=".09 .085"/>
+</g>
+<g class="planlabel"><text x="200" y="47">창고</text><text x="200" y="79" fill="white" font-size="11">틴케이스</text><text x="38" y="137" transform="rotate(-90,38,137)">부스터 보틀</text><text x="362" y="137" transform="rotate(90,362,137)">원물장</text><text x="200" y="164" fill="white">바</text><text x="200" y="290">입구</text></g></svg>
 <div id="compass"></div></div>
-<p id="selection"></p><button id="toView">이 위치에서 보기</button></section>
+<p id="selection"></p><div id="mapActions"><button id="toView">이 위치에서 보기</button><button id="toStorage">창고 문 앞으로</button></div></section>
 <section id="tips">
 <div><b>시선 바꾸기</b><p>화면을 누른 채 상하좌우로 움직이세요. 마우스 휠이나 두 손가락으로 확대할 수 있습니다.</p></div>
 <div><b>360° 둘러보기</b><p>바닥의 화살표나 아래 사진을 누르면 해당 위치로 이동합니다. 숫자 1–9로도 시점을 선택할 수 있습니다.</p></div>
 <div><b>자유 이동</b><p>W · A · S · D 또는 방향키를 누르면 이동합니다. 바닥을 더블 클릭해도 걸어갈 수 있습니다. 휴대폰에서는 왼쪽 조이스틱으로 걷고 오른손으로 시선을 돌리세요.</p></div>
+<div id="stockTip"><b>창고</b><p>미니맵을 눌러 창고 문 앞으로 이동하세요. 문을 누르거나 E 키로 열고 닫을 수 있습니다. 문을 연 뒤 직접 걷거나 들어가기 버튼을 누르세요.</p></div>
 <div><b>다시 360° 보기</b><p>가장 가까운 지점에서 정밀 렌더로 돌아갑니다. 왼쪽 위 산스 로고를 누르면 처음으로 돌아갑니다.</p></div>
 </section>
 </dialog>
-<script type="module" src="./app.js?v=r6"></script>
+<script type="module" src="./app.js?v=r6b"></script>
 </body></html>
