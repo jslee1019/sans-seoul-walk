@@ -17,7 +17,7 @@ class Mesh{
   }
  }
  // Radius and optional corner radius allow the jar to transition from rounded square to circular.
- profile(points,sides,m){
+ profile(points,sides,m,tint){
   const start=this.v.length/10;
   points.forEach(([z,r,corner],i)=>{
    const [z0,r0]=points[Math.max(0,i-1)],[z1,r1]=points[Math.min(points.length-1,i+1)];
@@ -29,7 +29,7 @@ class Mesh{
      dx=sector===0||sector===3?1:-1;dy=sector<2?1:-1;
     }
     const h=corner??r,u=cos(a),v=sin(a);
-    this.vertex([dx*(r-h)+u*h,dy*(r-h)+v*h,z],unit([u*(z1-z0),v*(z1-z0),r0-r1]),m)
+    this.vertex([dx*(r-h)+u*h,dy*(r-h)+v*h,z],unit([u*(z1-z0),v*(z1-z0),r0-r1]),m,tint)
    }
   });
   this.skin(start,points.length,sides)
@@ -99,6 +99,24 @@ function fido(){
  clasp.sweep([[-12,-57,190],[-12,-60,177],[-12,-71,160],[-10,-73,157],[10,-73,157],[12,-71,160],[12,-60,177],[12,-57,190]],1.55,6,metal);
  return [clasp,bowl]
 }
+// Transmission colour and liquid height (mm), in the same order as fillings.
+// A small headspace below the seal keeps the free surface readable from both sides.
+const brews=[
+ ['c51d36',155],['d3ab3f',158],['642546',153],['ec841b',168],['bf7922',159],
+ ['d92e60',157],['e8650d',159],['929b26',158],['a51c29',155],['f5b81c',164],
+ ['a44711',161],['993545',158],['811c55',156],['e99a0e',155],['d18626',156]
+];
+function infusion([hex,h]){
+ const liquid=new Mesh(),pigment=hex.match(/../g).map(x=>parseInt(x,16)/255);
+ // A rounded square narrows into the shoulder. The wet edge rises 1.6 mm at the glass.
+ const r=58.3-(h-152)*.55,k=31+(h-152)*.89;
+ const sides=[[7,0,0],[7,54,24],[10,58.3,28],[16,59,28],[136,59,28],[145,58.4,29],
+              [152,57.3,31],[h,r,k]];
+ liquid.profile(sides,32,10,pigment);
+ liquid.profile([[h,r,k],[h-.45,r-.65,k-.55],[h-1.4,r-2,k-1.7],[h-1.6,r-5,k-4],[h-1.6,0,0]],32,11,pigment);
+ liquid.profile(sides,32,12,pigment);
+ return liquid
+}
 function recipe(data){
  const mesh=new Mesh(),raw=Uint8Array.from(atob(data),s=>s.charCodeAt(0));
  for(let i=0;i<raw.length;i+=10){
@@ -107,8 +125,8 @@ function recipe(data){
   const centre=[raw[i+1]-128,raw[i+2]-128,raw[i+3]-32];
   const axis=j=>unit([0,1,2].map(a=>raw[i+j+a]-128));
   const a=axis(4),b=axis(7),c=unit(cross(a,b));
-  const ring=slice||stick?[[0,0],[1,0],[1,1],[0,1]]:[[0,-1],[.84,-.54],[.90,.47],[0,1]];
-  const start=mesh.v.length/10,n=slice?20:stick?9:7;
+  const ring=slice||stick?[[0,0],[1,0],[1,1],[0,1]]:[[0,-1],[.62,-.79],[.963,-.31],[.97,.28],[.67,.77],[0,1]];
+  const start=mesh.v.length/10,n=slice?24:stick?12:9;
   for(const [r,z] of ring)for(let j=0;j<n;j++){
    const x=cos(j*TAU/n),y=sin(j*TAU/n),p=[],N=[];
    for(let k=0;k<3;k++){
@@ -116,8 +134,8 @@ function recipe(data){
     N[k]=slice||stick?(r===0?(2*z-1)*c[k]:x*a[k]+y*b[k]):r*(x*a[k]/w+y*b[k]/d)+z*c[k]/h
    }
    // Keep ingredient silhouettes within the rounded corners and above the pressed glass foot.
-   p[2]=Math.max(7,p[2]);
-   const dx=Math.max(Math.abs(p[0])-30,0),dy=Math.max(Math.abs(p[1])-30,0),q=1-27/Math.max(hypot(dx,dy),27);
+   p[2]=Math.max(7.4,p[2]);
+   const dx=Math.max(Math.abs(p[0])-30,0),dy=Math.max(Math.abs(p[1])-30,0),radius=26.6-.57*Math.max(0,p[2]-140),q=1-radius/Math.max(hypot(dx,dy),radius);
    p[0]-=q*dx*Math.sign(p[0]);p[1]-=q*dy*Math.sign(p[1]);
    mesh.vertex(p,unit(N),fruit,slice&&r===0?[1,.86,.57]:rgb)
   }
@@ -173,7 +191,27 @@ void main(){
   float grain=sin(local.x*1.1+sin(local.z*.74))*cos(local.y*.83-local.z*.67)*.039;
   float light=.69+.34*dot(N,normalize(vec3(-.55,-.6,.81)))+.21*N.z+.05*facing+grain;
   c=c*(light+.19)+vec3(.13,.14,.12)*pow(max(dot(R,normalize(vec3(.4,-.35,.85))),0.),10.);
-  c*=.76+.24*smoothstep(7.,48.,z);
+  c*=.73+.27*smoothstep(7.,58.,z);
+ }else if(id==10){
+  // Back wall only shows in the space between ingredients and above them.
+  if(facing>=0.)discard;
+  float through=clamp(-facing,0.,1.);
+  c=mix(col*.72,col*1.15,through)*(.63+.37*smoothstep(9.,151.,z));
+  c+=vec3(.064,.038,.008)*bell(z-147.,11.);
+  alpha=.92-.10*(1.-through);
+ }else if(id==11){
+  // Free surface and its curved contact line, seen from above or below.
+  float rim=1.-smoothstep(.45,.995,abs(N.z));
+  float sheen=pow(1.-abs(facing),3.);
+  c=mix(col,vec3(1.,.95,.78),.11+.21*sheen+.58*rim);
+  alpha=clamp(.37+.36*sheen+.28*rim,0.,.96);
+ }else if(id==12){
+  if(facing<=0.)discard;
+  float deep=1.-smoothstep(10.,156.,z);
+  float caustic=bell(z-11.,2.9)+.68*bell(facing-.72,.09);
+  float glint=bell(R.x+.4,.075)*smoothstep(-.65,.6,R.y);
+  c=col*(.83-.34*deep+.36*caustic)+vec3(.21,.17,.11)*glint;
+  alpha=.23+.09*deep+.30*glancing+.13*caustic;
  }else if(id==9){
   vec2 st=gl_FragCoord.xy/vec2(textureSize(blurred,0));
   float level=clamp(log2(7./max(fwidth(local.y),.02)),.0,5.);
@@ -259,6 +297,7 @@ export function createOptics(gl,program){
  const [pumps,coils,glass]=towers().map(upload);
  const [lids,jars]=fido().map(upload);
  const foods=fillings.map(x=>upload(recipe(x)));
+ const liquids=brews.map(x=>upload(infusion(x)));
  const sheet=new Mesh();
  for(let [y,z] of [[-101,0],[101,0],[101,239],[-101,239]])sheet.vertex([0,y,z],[-1,0,0],9);
  sheet.i.push(0,1,2,0,2,3);
@@ -287,6 +326,7 @@ export function createOptics(gl,program){
   // The depth buffer already contains the cabinets, counter and stands.
   pumps(stands);lids(cases);foods.forEach((draw,i)=>draw(preserves[i]));
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+  liquids.forEach((draw,i)=>draw(preserves[i]));
   jars(cases);
   gl.disable(gl.BLEND);gl.depthMask(true);
   if(screens.length){

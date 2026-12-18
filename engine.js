@@ -214,7 +214,7 @@ export function createRenderer(canvas){
   G.activeTexture(G.TEXTURE0);tex=texture(pic,false,true)
  }
  async function setup(){
-  const [details,mod,...pics]=await Promise.all([import('./optics.js?v=r6b'),import('./shop.js?v=r6b'),...['rear.webp','bottles.webp','ceiling.webp','trays.webp','mark.png','grain.webp','alloy.webp'].map(x=>image('./assets/'+x))]);
+  const [details,mod,...pics]=await Promise.all([import('./optics.js?v=r6c'),import('./shop.js?v=r6b'),...['rear.webp','bottles.webp','ceiling.webp','trays.webp','mark.png','grain.webp','alloy.webp'].map(x=>image('./assets/'+x))]);
   images=pics.map((v,i)=>texture(v,i>4));walk=program(sceneVS,sceneFS);
   let result=mod.build();mesh=G.createVertexArray();G.bindVertexArray(mesh);
   const buf=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,buf);G.bufferData(G.ARRAY_BUFFER,result.vertices,G.STATIC_DRAW);

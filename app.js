@@ -1,4 +1,4 @@
-import {vectors,createRenderer,image} from './engine.js?v=r6b';
+import {vectors,createRenderer,image} from './engine.js?v=r6c';
 const $=s=>document.querySelector(s);
 const el=$('#stage'),panel=$('#panel'),space=$('#space'),rail=$('#rail');
 const rad=Math.PI/180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -18,8 +18,7 @@ let wood=new URLSearchParams(location.search).get('finish')==='wood';
 const srcFor=(key,part='')=>'./assets/'+(wood?'wood-':'')+part+key+'.webp';
 let renderer;
 try{renderer=createRenderer(el)}catch(e){$('#loading').innerHTML='<p>화면을 다시 불러와 주세요.</p>';throw e}
-if(renderer.software){$('#mode').style.display='none';$('#tips div:nth-child(3)').hidden=true;$('#tips div:nth-child(4)').hidden=true}
-const eye=[0,-4.28,1.55],keys=new Set(),touch=new Map(),thumbs=[],pins=[],spots=[],joystick=[0,0];
+const eye=[0,-4.28,1.55],keys=new Set(),touch=new Map(),thumbs=[],pins=[],spots=[],joystick=[0,0],look=[0,0];
 let active=0,free=false,yaw=0,pitch=0,fov=87,request=0,sel=0,fr=[1,1],viewW,viewH,zoom=0,first=true,frame=0,last=0,noticeTimer,hideHint,loading=false;
 const pad=i=>String(i+1).padStart(2,'0');
 function msg(t,ms=2100){
@@ -37,22 +36,65 @@ function updateSize(){
 function repaint(){if(!frame)frame=requestAnimationFrame(render)}
 function near(){return points.reduce((a,b)=>distance(a)<distance(b)?a:b)}
 function distance(p){return Math.hypot(p.x-eye[0],p.y-eye[1])}
-function label(){
- const p=points[active];
- space.classList.toggle('walking',free);
+// Keep a manual fold independent of temporary hiding during a walk.
+const dock=$('#dock'),fold=$('#fold');
+let folded=false,walkingNow=false,revealTimer=0,highlight=-1;
+function syncDock(){
+ const hidden=folded||walkingNow;
+ dock.classList.toggle('hidden-rail',hidden);
+ rail.inert=hidden;
+ fold.setAttribute('aria-expanded',String(!hidden));
+ fold.setAttribute('aria-label',hidden?'사진 펼치기':'사진 접기');
+ fold.title=fold.getAttribute('aria-label')
+}
+function trackWalk(moving){
+ if(moving===walkingNow)return;
+ walkingNow=moving;
+ fold.disabled=moving;
+ clearTimeout(revealTimer);
+ if(moving)syncDock();
+ else revealTimer=setTimeout(syncDock,640)
+}
+const moveKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'];
+function revealIfStopped(){
+ if(walkingNow&&!goal&&arrival===null&&!joystick[0]&&!joystick[1]&&!moveKeys.some(k=>keys.has(k)))trackWalk(false)
+}
+fold.onclick=()=>{
+ folded=!dock.classList.contains('hidden-rail');
+ clearTimeout(revealTimer);
+ syncDock()
+};
+function markPoint(index,scroll=false){
+ if(index!==highlight){
+  if(highlight>=0)thumbs[highlight].removeAttribute('aria-current');
+  if(index>=0)thumbs[index].setAttribute('aria-current','true');
+  highlight=index
+ }
+ if(scroll&&index>=0){
+  const e=thumbs[index];
+  rail.scrollTo({left:e.offsetLeft+e.clientWidth/2-rail.clientWidth/2,behavior:first||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+ }
+}
+function place(i,keep){
+ const p=points[i];
+ if(!first)rest();
+ opening=doorGoal=doorAngle=0;active=i;
+ const hash=i?'#'+(p.id==='box'?'booster':p.id):'';
+ if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
+ eye[0]=p.x;eye[1]=p.y;
+ if(!keep){yaw=p.yaw;pitch=p.pitch;fov=p.fov}
  $('h1').textContent=free?'자유 이동':p.name;
- $('#index').innerHTML=free?'WALK':pad(active)+'<i></i><span>'+pad(points.length-1)+'</span>';
- $('#mode span').textContent=free?'360° 보기':'자유 이동';
- $('#mode use').setAttribute('href',free?'#i-orbit':'#i-walk');
- thumbs.forEach((e,i)=>e.setAttribute('aria-current',String(!free&&i===active)));
- if(!free){let e=thumbs[active];rail.scrollTo({left:e.offsetLeft+e.clientWidth/2-rail.clientWidth/2,behavior:first?'instant':'smooth'})}
+ $('#index').innerHTML=pad(i)+'<i></i><span>'+pad(points.length-1)+'</span>';
+ $('#notice').classList.remove('show');markPoint(i,true);updateSize()
 }
 function hideTips(){$('#hint').classList.remove('show');clearTimeout(hideHint)}
 function hint(text,duration){
  hideTips();$('#hint span').textContent=text;$('#hint').classList.add('show');hideHint=setTimeout(hideTips,duration)
 }
 async function visit(i,keep=false){
- const t=++request,p=points[i];loading=true;hideTips();
+ hideTips();
+ if(free){place(i,keep);return}
+ const t=++request,p=points[i];loading=true;
  let preview;
  const busy=setTimeout(()=>{if(request===t&&loading)msg('시점을 불러오는 중…',3000)},650);
  try{
@@ -60,12 +102,7 @@ async function visit(i,keep=false){
   const full=image(src).catch(()=>null);
   preview=await image(srcFor(p.id,'s-')).catch(()=>null)||await full;
   if(t!==request)return;if(!preview)throw Error(p.id);
-  rest();opening=doorGoal=doorAngle=0;renderer.setPhoto(preview);free=false;active=i;
-  const hash=i?'#'+(p.id==='box'?'booster':p.id):'';
-  if(location.hash!==hash) history.replaceState(null,'',location.pathname+location.search+hash);
-  eye[0]=p.x;eye[1]=p.y;
-  if(!keep){yaw=p.yaw;pitch=p.pitch;fov=p.fov}
-  loading=false;clearTimeout(busy);$('#notice').classList.remove('show');label();updateSize();
+  renderer.setPhoto(preview);loading=false;clearTimeout(busy);place(i,keep);
   el.classList.add('loaded');$('#loading').classList.add('off');
   if(first){first=false;hint('드래그하여 둘러보기',3700)}
   const photo=await full;
@@ -74,20 +111,23 @@ async function visit(i,keep=false){
   clearTimeout(busy);loading=false;$('#loading').classList.add('off');msg('시점을 불러오지 못했습니다. 다시 선택해 주세요.');console.error(e)
  }
 }
-async function walk(){
- if(free||renderer.software)return;
- const t=++request;
- hideTips();loading=true;
- const timer=setTimeout(()=>{if(t===request)msg('공간을 준비하는 중…')},300);
- try{
-  await renderer.setup();
-  if(t!==request)return;
-  free=true;el.classList.add('loaded');$('#loading').classList.add('off');loading=false;$('#notice').classList.remove('show');fov=83;label();updateSize();
-  msg(matchMedia('(pointer: coarse)').matches?'왼쪽 조이스틱으로 걷고 화면을 밀어 둘러보세요':'W A S D 또는 방향키로 걷고 드래그로 둘러보세요',3000)
- }catch(e){console.error(e);loading=false;msg('자유 이동을 불러오지 못했습니다. 360° 보기를 이용해 주세요.');if(first)visit(0)}
- finally{clearTimeout(timer)}
+async function start(){
+ loading=true;
+ if(!renderer.software){
+  try{await renderer.setup();free=true}
+  catch(error){console.warn('Using photographic views',error)}
+ }
+ loading=false;
+ if(!free){
+  $('#toStorage').hidden=true;
+  document.querySelectorAll('.walk-tip').forEach(e=>e.hidden=true);
+  jump();return
+ }
+ space.classList.add('walking');
+ jump();first=false;
+ el.classList.add('loaded');$('#loading').classList.add('off');
+ if(!location.hash)msg(matchMedia('(pointer: coarse)').matches?'왼쪽 원으로 걷고 오른쪽 원으로 둘러보세요':'W A S D 또는 방향키로 걷고 드래그로 둘러보세요',3000)
 }
-function toggle(){free?visit(near().i,true):walk()}
 // Camera, plan and collision coordinates all share the STEP origin, in metres.
 const mini=$('#miniSvg'),marker=$('#miniEye'),beam=$('#beam'),miniPlace=$('#miniPlace'),access=$('#access'),leaf=$('#miniLeaf');
 let opening=0,doorGoal=0,doorAngle=0,route=[],arrival=null,turn=null;
@@ -112,7 +152,9 @@ function updateLocation(){
  const label=free?(inStore()?'창고':y>2.9?'창고 출입구':atDoor()&&x>2.38&&(facesDoor()||y>2.55)?'창고 앞':near().name):points[active].name;
  if(miniPlace.textContent!==label)miniPlace.textContent=label;
  if(free){
-  const title=inStore()?'창고':'자유 이동';
+  const point=near();
+  markPoint(distance(point)<.42?point.i:-1);
+  const title=inStore()?'창고':label;
   if($('h1').textContent!==title)$('h1').textContent=title
  }
  access.hidden=!free||((!atDoor()||!facesDoor())&&!inStore())||!!arrival||!!turn;
@@ -161,9 +203,9 @@ function tickDoor(dt){
   repaint()
  }
 }
-async function storageEntry(){
- if(renderer.software)return;
- rest();if(!free)await walk();if(!free)return;
+function storageEntry(){
+ if(!free)return;
+ rest();
  eye[0]=2.72;eye[1]=1.52;yaw=0;pitch=-.17;fov=94;
  $('#notice').classList.remove('show');hideTips();
  if(location.hash!=='#storage')history.replaceState(null,'',location.pathname+location.search+'#storage');
@@ -234,9 +276,21 @@ function render(now){
  let moving=false;
  if(free){
   tickDoor(dt);
+  const pan=look[0]+Number(keys.has('KeyL'))-Number(keys.has('KeyJ'));
+  const tilt=look[1]+Number(keys.has('KeyI'))-Number(keys.has('KeyK'));
+  const looking=pan!==0||tilt!==0;
+  if(looking){
+   turn=null;
+   const speed=Math.min(1.1,fov/86);
+   yaw+=clamp(pan,-1,1)*1.88*dt*speed;
+   pitch=clamp(pitch+clamp(tilt,-1,1)*1.21*dt*speed,-1.55,1.55)
+  }
+  const xBefore=eye[0],yBefore=eye[1];
   const steps=Math.max(1,Math.ceil(dt/.022));
   for(let k=0;k<steps;k++)moving=move(dt/steps)||moving;
-  if(moving){
+  trackWalk(eye[0]!==xBefore||eye[1]!==yBefore||arrival!==null);
+  if(moving||looking){
+   moving=true;
    clearTimeout(settle);
    if(dt>.052 && ++slowFrames>=3 && quality>.76){quality=Math.max(.76,quality*.84);slowFrames=0;updateSize()}
    repaint()
@@ -247,7 +301,7 @@ function render(now){
  if(!moving&&!turn&&!swinging())last=0;
  const aspect=viewW/viewH;
  // Keep the two merchandise walls visible on first entry in portrait view.
- const extra=!free && active===0 ? clamp(2*Math.atan(.59/aspect)/rad-points[0].fov,0,26) : 0;
+ const extra=active===0 ? clamp(2*Math.atan(.59/aspect)/rad-points[0].fov,0,26)*clamp((-eye[1]-1)/3,0,1) : 0;
  const fraction=Math.min((fov-35)/(points[0].fov-35),(114-fov)/(114-points[0].fov));
  const scale=Math.tan((fov+extra*fraction)*.5*rad);
  fr=[scale*Math.min(1,aspect),scale*Math.min(1,1/aspect)];
@@ -296,15 +350,37 @@ el.addEventListener('pointermove',e=>{
 });
 for(const k of ['pointerup','lostpointercapture','pointercancel'])el.addEventListener(k,e=>touch.delete(e.pointerId));
 el.addEventListener('wheel',e=>{e.preventDefault();hideTips();fov=clamp(fov+e.deltaY*.039,35,114);repaint()},{passive:false});
-const joy=$('#joy');
-function steer(e){
- if(!joy.hasPointerCapture(e.pointerId))return;
- const b=joy.getBoundingClientRect(),x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2;
- const m=Math.max(32,Math.hypot(x,y));joystick[0]=x/m;joystick[1]=-y/m;
- joy.firstElementChild.style.transform='translate('+x/m*30+'px,'+y/m*30+'px)';repaint()
+// One captured pointer per stick, so lifting a thumb never cancels the other.
+function stick(base,axis){
+ let pointer=null;
+ const knob=base.firstElementChild;
+ function steer(e){
+  if(pointer!==e.pointerId)return;
+  const b=base.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;
+  const length=Math.hypot(x,y),travel=b.width*.289;
+  const amount=clamp((length/travel-.12)/.88,0,1);
+  const scale=amount*(.42+.58*amount)/(length||1);
+  axis[0]=x*scale;axis[1]=-y*scale;
+  const d=Math.min(1,travel/(length||1));
+  knob.style.transform='translate('+x*d+'px,'+y*d+'px)';repaint()
+ }
+ function release(e){
+  if(pointer===null||(e&&pointer!==e.pointerId))return;
+  pointer=null;axis[0]=axis[1]=0;knob.style.transform='';base.classList.remove('held');revealIfStopped();repaint()
+ }
+ base.onpointerdown=e=>{
+  if(pointer!==null||e.button!==0)return;
+  e.preventDefault();pointer=e.pointerId;base.setPointerCapture(pointer);base.classList.add('held');
+  $('#notice').classList.remove('show');steer(e)
+ };
+ base.onpointermove=steer;
+ base.onpointercancel=base.onlostpointercapture=base.onpointerup=release;
+ base.oncontextmenu=e=>e.preventDefault();
+ return release
 }
-function rest(){resetRoute();joystick[0]=joystick[1]=0;joy.firstElementChild.style.transform='';keys.clear();touch.clear()}
-joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);steer(e)};joy.onpointermove=steer;joy.onlostpointercapture=rest;
+const stopMove=stick($('#joy'),joystick),stopLook=stick($('#look'),look);
+function rest(){resetRoute();stopMove();stopLook();keys.clear();touch.clear();trackWalk(false)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)rest()});
 function full(){
  if(document.fullscreenElement)document.exitFullscreen();
  else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>msg('브라우저에서 전체 화면을 사용할 수 없습니다.'));
@@ -334,27 +410,26 @@ $('#mini').onclick=()=>popup(true);
 $('#door').onclick=()=>setDoor(1-doorGoal);
 $('#pass').onclick=passDoor;
 $('#toStorage').onclick=()=>{panel.close();storageEntry()};
-if(renderer.software){$('#toStorage').hidden=true;$('#stockTip').hidden=true;$('#tips div:last-child').hidden=true}
 $('#help').onclick=()=>popup(false);$('#map').onclick=()=>popup(true);$('#close').onclick=()=>panel.close();
 $('#toView').onclick=()=>{panel.close();visit(sel)};
 panel.addEventListener('click',e=>{if(e.target!==panel)return;let b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close()});
-$('#full').onclick=full;$('#mode').onclick=toggle;$('#home').onclick=()=>visit(0);
+$('#full').onclick=full;$('#home').onclick=()=>visit(0);
 window.addEventListener('keydown',e=>{
- if(e.metaKey||e.altKey||e.ctrlKey||panel.open)return;
- if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','ShiftLeft'].includes(e.code)){
+ if((first&&loading)||e.metaKey||e.altKey||e.ctrlKey||panel.open)return;
+ if(free&&['KeyI','KeyJ','KeyK','KeyL'].includes(e.code)){e.preventDefault();keys.add(e.code);repaint();return}
+ if(moveKeys.includes(e.code)||e.code==='ShiftLeft'){
   e.preventDefault();keys.add(e.code);if(!free&&!loading&&e.code!=='ShiftLeft'){
-   if(renderer.software){if(!e.repeat)visit((active+(['KeyW','KeyD','ArrowUp','ArrowRight'].includes(e.code)?1:8))%9)}
-   else walk()
+   if(!e.repeat)visit((active+(['KeyW','KeyD','ArrowUp','ArrowRight'].includes(e.code)?1:8))%9)
   }
   repaint();return
  }
  if(e.repeat)return;
  if(e.code==='KeyE'&&atDoor())setDoor(1-doorGoal);
  if(e.code==='KeyM')popup(true);if(e.code==='KeyF')full();
- if(e.code==='Escape'&&free)toggle();if(e.code==='KeyH')popup(false);
+ if(e.code==='KeyH')popup(false);
  if(/^[1-9]$/.test(e.key))visit(Number(e.key)-1)
 });
-window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',rest);
+window.addEventListener('keyup',e=>{keys.delete(e.code);revealIfStopped()});window.addEventListener('blur',rest);
 window.addEventListener('resize',updateSize);el.addEventListener('webglcontextlost',e=>e.preventDefault());el.addEventListener('webglcontextrestored',()=>location.reload());
 rail.addEventListener('wheel',e=>{if(rail.scrollWidth>rail.clientWidth){rail.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 function reflectFinish(){
@@ -370,6 +445,5 @@ for(const b of document.querySelectorAll('#finishes button'))b.onclick=()=>{
  history.replaceState(null,'',url);reflectFinish();
  if(free)repaint();else visit(active,true)
 };
-function jump(){const key=location.hash.slice(1);if(key==='storage'&&!renderer.software){storageEntry();return}const n=points.findIndex(p=>p.id===(key==='booster'?'box':key));visit(Math.max(n,0))}
-window.addEventListener('hashchange',jump);
-updateSize();jump();
+function jump(){const key=location.hash.slice(1);if(key==='storage'&&free){storageEntry();return}const n=points.findIndex(p=>p.id===(key==='booster'?'box':key));visit(Math.max(n,0))}
+start().then(()=>window.addEventListener('hashchange',jump));

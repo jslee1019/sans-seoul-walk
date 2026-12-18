@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SANS — 더현대 서울 B1 · 공간 둘러보기</title>
-<meta name="description" content="산스 매장을 360°로 둘러보고 진열장과 바 사이를 직접 걸어 보세요.">
+<meta name="description" content="산스 매장 안을 자유롭게 걸으며 진열장과 바를 둘러보세요.">
 <meta name="theme-color" content="#121210">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="./assets/sans.svg">
 
-<link rel="stylesheet" href="./room.css?v=r6b">
+<link rel="stylesheet" href="./room.css?v=r6c">
 </head>
 <body>
 <main id="space" aria-label="산스 매장 가상 투어">
@@ -22,7 +22,7 @@
 <symbol id="i-exit" viewBox="0 0 24 24"><path d="M3 8h5V3m13 5h-5V3M3 16h5v5m13-5h-5v5"/></symbol>
 <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.78 2.78 0 1 1 4.5 2.25C12.6 12.1 12 12.6 12 14m0 3v.1"/></symbol>
 <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="14.5" cy="3.5" r="1.7"/><path d="m6 12 1-3 4.5-2.4q1.6-.5 2.5 1l2 3.4 3 1M12 7.2l-1.5 6.4 4.4 3.3 1.2 5M10 14l-1.2 4-3.3 3.4"/></symbol>
-<symbol id="i-orbit" viewBox="0 0 24 24"><path d="M9 17c-4.1-.7-7-2.7-7-5 0-3 4.5-5.5 10-5.5S22 9 22 12c0 2.9-4.2 5.3-9.4 5.5m2-3.6-3.3 3.6 3.3 3.2M12 3v7"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
 <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
 <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7" stroke-width="2.4"/></symbol>
 <symbol id="i-turn" viewBox="0 0 24 24"><path d="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5"/></symbol>
@@ -64,11 +64,14 @@
  <button type="button" id="pass" hidden>창고 들어가기</button>
 </div>
 <div id="hint"><svg><use href="#i-turn"/></svg><span>드래그하여 둘러보기</span></div>
-<div id="joy" aria-label="걷기 조이스틱"><i></i></div>
+<div class="stick" id="joy" role="group" aria-label="위치 이동 조이스틱" title="위치 이동 · WASD"><i><svg><use href="#i-walk"/></svg></i></div>
+<div class="stick" id="look" role="group" aria-label="시점 이동 조이스틱" title="시점 이동 · IJKL"><i><svg><use href="#i-eye"/></svg></i></div>
 <footer>
 <div id="caption" aria-live="polite"><div id="index"></div><h1></h1></div>
-<nav id="rail" class="glass" aria-label="시점 선택"></nav>
-<button id="mode" class="glass"><svg><use href="#i-walk"/></svg><span>자유 이동</span></button>
+<div id="dock">
+<button id="fold" type="button" aria-controls="rail" aria-expanded="true" aria-label="사진 접기" title="사진 접기"><svg><use href="#i-up"/></svg></button>
+<nav id="rail" class="glass" aria-label="사진으로 위치 이동"></nav>
+</div>
 </footer>
 <div id="notice" role="status"></div>
 <div id="loading"><img src="./assets/sans.svg" alt="SANS"><div></div></div>
@@ -91,11 +94,10 @@
 <p id="selection"></p><div id="mapActions"><button id="toView">이 위치에서 보기</button><button id="toStorage">창고 문 앞으로</button></div></section>
 <section id="tips">
 <div><b>시선 바꾸기</b><p>화면을 누른 채 상하좌우로 움직이세요. 마우스 휠이나 두 손가락으로 확대할 수 있습니다.</p></div>
-<div><b>360° 둘러보기</b><p>바닥의 화살표나 아래 사진을 누르면 해당 위치로 이동합니다. 숫자 1–9로도 시점을 선택할 수 있습니다.</p></div>
-<div><b>자유 이동</b><p>W · A · S · D 또는 방향키를 누르면 이동합니다. 바닥을 더블 클릭해도 걸어갈 수 있습니다. 휴대폰에서는 왼쪽 조이스틱으로 걷고 오른손으로 시선을 돌리세요.</p></div>
-<div id="stockTip"><b>창고</b><p>미니맵을 눌러 창고 문 앞으로 이동하세요. 문을 누르거나 E 키로 열고 닫을 수 있습니다. 문을 연 뒤 직접 걷거나 들어가기 버튼을 누르세요.</p></div>
-<div><b>다시 360° 보기</b><p>가장 가까운 지점에서 정밀 렌더로 돌아갑니다. 왼쪽 위 산스 로고를 누르면 처음으로 돌아갑니다.</p></div>
+<div class="walk-tip"><b>자유 이동</b><p>왼쪽 원을 밀어 걷고 오른쪽 원을 밀어 시선을 돌리세요. 두 손으로 동시에 조작할 수 있습니다. 키보드에서는 WASD 또는 방향키로 걷고 IJKL로 둘러보세요.</p></div>
+<div><b>사진으로 이동</b><p>하단 사진을 누르거나 숫자 1–9를 눌러 해당 위치로 이동하세요. 걷는 동안 사진이 숨겨지고 멈추면 다시 나타납니다. 화살표로 접어 두거나 펼칠 수 있습니다.</p></div>
+<div class="walk-tip" id="stockTip"><b>창고</b><p>미니맵에서 창고 문 앞으로 이동하세요. 문을 누르거나 E 키로 열고 닫을 수 있습니다. 문을 연 뒤 직접 걷거나 들어가기 버튼을 누르세요.</p></div>
 </section>
 </dialog>
-<script type="module" src="./app.js?v=r6b"></script>
+<script type="module" src="./app.js?v=r6c"></script>
 </body></html>
