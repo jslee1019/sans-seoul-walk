@@ -1,4 +1,4 @@
-import {design} from './screen.js';
+import {design} from './screen.js?v=p710';
 const TAU=Math.PI*2;
 const panoVS=`#version 300 es
 out vec2 st;
@@ -53,7 +53,7 @@ flat in int id;
 in vec3 color;
 uniform vec3 eye;
 uniform bool wood;
-uniform sampler2D rear,bottlewall,specimens,mark,grain,alloy,backdrop;
+uniform sampler2D rear,bottlewall,specimens,mark,grain,alloy,specimens2,backdrop;
 out vec4 frag;
 uniform vec2 rail[26];
 float sq(float f){return f*f;}
@@ -138,8 +138,8 @@ void main(){
    else if(id==30&&abs(N.z)<.4)c+=.104*g(min(uv.x,1.-uv.x),.083);
  }else if(id==28){
    vec2 local=(uv-.5)*1.205+.5;
-   vec2 coord=(color.xy+.008+.984*clamp(local,0.,1.))/vec2(9.,8.);
-   float paper=texture(specimens,coord).r;
+   vec2 coord=(color.xy+.008+.984*clamp(local,0.,1.))/vec2(10.);
+   float paper=color.z<.5?texture(specimens,coord).r:texture(specimens2,coord).r;
    vec2 border=min(uv,1.-uv);
    vec2 size=vec2(textureSize(backdrop,0));
    vec3 behind=textureLod(backdrop,gl_FragCoord.xy/size,clamp(log2(size.y*.017/max(.9,length(eye-p)*.39)),2.5,6.)).rgb;
@@ -228,7 +228,7 @@ export function createRenderer(canvas){
  const tour=program(panoVS,panoFS);
  let nOpal=0, back,tw=0,th=0;
  let walk=null,walkPromise=null,mesh,tex=null,images=[],nOpaque=0,optics;
- function texture(pic,repeat=false,spherical=false){
+ function texture(pic,repeat=false,spherical=false,gray=false){
   const t=G.createTexture(),key=G.TEXTURE_2D;
   G.bindTexture(key,t);
   const max=G.getParameter(G.MAX_TEXTURE_SIZE);
@@ -236,7 +236,7 @@ export function createRenderer(canvas){
    let c=document.createElement('canvas');c.width=max;c.height=Math.round(max*pic.height/pic.width);
    c.getContext('2d').drawImage(pic,0,0,c.width,c.height);pic=c;
   }
-  G.texImage2D(key,0,G.RGBA,G.RGBA,G.UNSIGNED_BYTE,pic);
+  G.texImage2D(key,0,gray?G.R8:G.RGBA,gray?G.RED:G.RGBA,G.UNSIGNED_BYTE,pic);
   G.texParameteri(key,G.TEXTURE_WRAP_S,repeat||spherical?G.REPEAT:G.CLAMP_TO_EDGE);
   G.texParameteri(key,G.TEXTURE_WRAP_T,repeat?G.REPEAT:G.CLAMP_TO_EDGE);
   G.texParameteri(key,G.TEXTURE_MIN_FILTER,G.LINEAR_MIPMAP_LINEAR);
@@ -249,8 +249,8 @@ export function createRenderer(canvas){
   G.activeTexture(G.TEXTURE0);tex=texture(pic,false,true)
  }
  async function setup(){
-  const [details,mod,...pics]=await Promise.all([import('./optics.js?v=p7'),import('./shop.js?v=p7'),...['rear.webp','bottles.webp','specimens.webp','mark.png','grain.webp','alloy.webp'].map(x=>image((x==='specimens.webp'?'./assets/':'../assets/')+x))]);
-  images=pics.map((v,i)=>texture(v,i>3));walk=program(sceneVS,sceneFS);
+  const [details,mod,...pics]=await Promise.all([import('./optics.js?v=p710'),import('./shop.js?v=p710'),...['rear.webp','bottles.webp','specimens.webp','mark.png','grain.webp','alloy.webp','specimens2.webp'].map(x=>image((x.startsWith('specimens')?'./assets/':'../assets/')+x+'?v=p710'))]);
+  images=pics.map((v,i)=>texture(v,i===4||i===5,false,i===2||i===6));walk=program(sceneVS,sceneFS);
   let result=mod.build();mesh=G.createVertexArray();G.bindVertexArray(mesh);
   const buf=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,buf);G.bufferData(G.ARRAY_BUFFER,result.vertices,G.STATIC_DRAW);
   const index=G.createBuffer();G.bindBuffer(G.ELEMENT_ARRAY_BUFFER,index);
@@ -258,14 +258,14 @@ export function createRenderer(canvas){
   nOpaque=result.solid;nOpal=result.indices.length-nOpaque;
   [3,2,1,3].forEach((size,i)=>{G.vertexAttribPointer(i,size,G.FLOAT,false,36,[0,12,20,24][i]);G.enableVertexAttribArray(i)});
   G.bindVertexArray(null);optics=details.createOptics(G,program);G.useProgram(walk);
-  G.uniform2fv(loc(walk,'rail[0]'),design.paths.flatMap(p=>p.filter((_,i)=>!(i%8)).flat()));
+  G.uniform2fv(loc(walk,'rail[0]'),design.paths.flatMap(p=>p.filter((_,i)=>!(i%10)).flat()));
   back=G.createTexture();G.activeTexture(G.TEXTURE7);G.bindTexture(G.TEXTURE_2D,back);
   G.texParameteri(G.TEXTURE_2D,G.TEXTURE_WRAP_S,G.CLAMP_TO_EDGE);
   G.texParameteri(G.TEXTURE_2D,G.TEXTURE_WRAP_T,G.CLAMP_TO_EDGE);
   G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR_MIPMAP_LINEAR);
   G.uniform1i(loc(walk,'backdrop'),7);G.activeTexture(G.TEXTURE0);
 
-  ['rear','bottlewall','specimens','mark','grain','alloy'].forEach((k,i)=>G.uniform1i(loc(walk,k),i))
+  ['rear','bottlewall','specimens','mark','grain','alloy','specimens2'].forEach((k,i)=>G.uniform1i(loc(walk,k),i))
  }
  function draw(eye,basis,fr,free,wood,door=0){
   let p=free&&walk?walk:tour;

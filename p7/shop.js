@@ -1,4 +1,4 @@
-import {design} from './screen.js';
+import {design} from './screen.js?v=p710';
 // Coordinates in metres, x to the right, y into the space, z up.
 export function build(){
  // Separate staging buffers keep the phone's peak upload size bounded.
@@ -220,7 +220,7 @@ export function build(){
  const solid=opaque.n/6;
  // Last pass reads a diffuse snapshot of what is really behind each PMMA sheet.
  for(const [n,[v]] of pmma.entries()){
-  const cell=[n%9,Math.floor(n/9),0];
+  const cell=[n%10,Math.floor(n/10)%10,Math.floor(n/100)];
   quad(...v.slice(0,4),28,cell);
   quad(...v.slice(4,8),28,cell);
  }

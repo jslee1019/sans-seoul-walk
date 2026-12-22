@@ -1,4 +1,4 @@
-import {fillings,shapes} from '../preserves.js?v=p7';
+import {fillings,shapes} from '../preserves.js?v=p710';
 
 // Shared, indexed meshes in millimetres. Transform once per instance at draw time.
 const {sin,cos,PI,hypot}=Math,TAU=2*PI;

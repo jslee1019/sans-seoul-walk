@@ -1,5 +1,5 @@
-import {design,wallDistance} from './screen.js';
-import {vectors,createRenderer,image} from './engine.js?v=p7';
+import {design,wallDistance} from './screen.js?v=p710';
+import {vectors,createRenderer,image} from './engine.js?v=p710';
 const $=s=>document.querySelector(s);
 const el=$('#stage'),panel=$('#panel'),space=$('#space'),rail=$('#rail');
 const rad=Math.PI/180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -16,7 +16,7 @@ const points=[
 ].map(([id,name,x,y,yaw,pitch,fov,links],i)=>({id,name,x,y,yaw:yaw*rad,pitch:pitch*rad,fov,links,i}));
 
 let wood=new URLSearchParams(location.search).get('finish')!=='steel';
-const srcFor=(key,part='')=>'./assets/'+(wood?'wood-':'')+(part==='t-'?'t-':'')+(key==='cover'?'front':key)+'.webp';
+const srcFor=(key,part='')=>'./assets/'+(wood?'wood-':'')+(part==='t-'?'t-':'')+(key==='cover'?'front':key)+'.webp?v=p710';
 let renderer;
 try{renderer=createRenderer(el)}catch(e){$('#loading').innerHTML='<p>화면을 다시 불러와 주세요.</p>';throw e}
 const eye=[0,-4.28,1.55],keys=new Set(),touch=new Map(),thumbs=[],pins=[],spots=[],joystick=[0,0],look=[0,0];
