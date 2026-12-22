@@ -1,4 +1,4 @@
-import {design} from './screen.js?v=ae7b2300c';
+import {design} from './screen.js?v=df4299136';
 const panoVS=`#version 300 es
 out vec2 st;
 void main(){
@@ -283,7 +283,7 @@ export function createRenderer(canvas){
   G.activeTexture(G.TEXTURE0);tex=texture(pic,false,true)
  }
  async function setup(){
-  const [details,mod,...pics]=await Promise.all([import('./optics.js?v=ae7b2300c'),import('./shop.js?v=ae7b2300c'),...['case.webp','pet.webp','specimens.webp','mark.png','grain.webp','alloy.webp','specimens2.webp'].map(x=>image('./assets/'+x))]);
+  const [details,mod,...pics]=await Promise.all([import('./optics.js?v=df4299136'),import('./shop.js?v=df4299136'),...['case.webp','pet.webp','specimens.webp','mark.png','grain.webp','alloy.webp','specimens2.webp'].map(x=>image('./assets/'+x))]);
   images=pics.map((v,i)=>texture(v,i===4||i===5,false,i===2||i===6));walk=program(sceneVS,sceneFS);
   let result=mod.build();mesh=G.createVertexArray();G.bindVertexArray(mesh);
   const buf=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,buf);G.bufferData(G.ARRAY_BUFFER,result.vertices,G.STATIC_DRAW);

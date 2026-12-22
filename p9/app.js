@@ -1,9 +1,9 @@
-import {design,wallDistance} from './screen.js?v=ae7b2300c';
-import {vectors,createRenderer,image} from './engine.js?v=ae7b2300c';
+import {design,wallDistance} from './screen.js?v=df4299136';
+import {vectors,createRenderer,image} from './engine.js?v=df4299136';
 const $=s=>document.querySelector(s);
 const el=$('#stage'),panel=$('#panel'),space=$('#space'),rail=$('#rail');
 const rad=Math.PI/180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-import {schemes,finishes,views,photo,selectedURL,millimetres} from './meta.js?v=ae7b2300c';
+import {schemes,finishes,views,photo,selectedURL,millimetres} from './meta.js?v=df4299136';
 const cameras={
  front:[0,-5.38,0,1.27,73,1.2],
  entry:[0,-2.58,0,1.7,85,.2],
@@ -183,11 +183,22 @@ function startRoute(i){
  $('#stopWalk').textContent=(i?'중앙':'외곽')+' 동선 걷기 정지';
  updateSize();
 }
+// Keep walking to the exit, looking back at the interior on the last stretch.
+function finishLook(dt){
+ const s=tour.look;
+ s.t=Math.min(1,s.t+dt/2.25);
+ const q=s.t*s.t*(3-2*s.t);
+ yaw=s.start+s.delta*q;
+ pitch=-.12+.081*q;
+ if(s.t===1&&tour.k>=tour.path.length)resetRoute();
+ return true
+}
 function follow(dt){
  let {path,k}=tour;
+ if(k>=path.length)return finishLook(dt);
  let dx=path[k][0]-eye[0],dy=path[k][1]-eye[1],d=Math.hypot(dx,dy);
  if(d<.001){
-  if(++tour.k>=path.length){resetRoute();return false}
+  tour.k++;
   return true;
  }
  let t=Math.min(d,dt*.99)/d;
@@ -199,9 +210,20 @@ function follow(dt){
   target=next.map((v,b)=>target[b]+(v-target[b])*Math.min(1,ahead/len));
   ahead-=len;
  }
- let delta=Math.atan2(target[0]-eye[0],target[1]-eye[1])-yaw;
+ const delta=Math.atan2(target[0]-eye[0],target[1]-eye[1])-yaw;
+ eye[0]=x;eye[1]=y;
+ if(!tour.look){
+  let left=d;
+  for(let j=k+1;left<1.85&&j<path.length;j++)left+=Math.hypot(path[j][0]-path[j-1][0],path[j][1]-path[j-1][1]);
+  if(left<1.85){
+   const [lastX,lastY]=path[path.length-1];
+   const turn=Math.atan2(-lastX,1.58-lastY)-yaw;
+   tour.look={start:yaw,delta:Math.atan2(Math.sin(turn),Math.cos(turn)),t:0};
+  }
+ }
+ if(tour.look)return finishLook(dt);
  yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-7*dt));
- eye[0]=x;eye[1]=y;return true
+ return true
 }
 $('#stopWalk').onclick=()=>{rest();repaint()};
 $('#outerWalk').onclick=()=>startRoute(0);
