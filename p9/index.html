@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SANS — 더현대 서울 B1 · 공간 비교 · P9</title>
+<meta name="description" content="산스 매장 안을 자유롭게 걸으며 사선, 대칭, 중앙 바를 스테인리스와 블랙우드로 비교해 보세요.">
+<meta name="theme-color" content="#121210">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="./assets/sans.svg">
+
+<link rel="stylesheet" href="./room.css?v=ae7b2300c">
+</head>
+<body>
+<main id="space" aria-label="산스 매장 가상 투어">
+<div class="scene" id="poster"></div>
+<canvas id="stage" class="scene" tabindex="0" aria-label="매장 전경. 드래그하면 시선이 바뀌고 방향키로 이동합니다."></canvas>
+<div id="pins"></div><div id="shadow"></div>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M3 10V3h18v18h-6m-6 0H3V10m6-7v7h5m2 5h5M3 15h6v2"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></symbol>
+<symbol id="i-exit" viewBox="0 0 24 24"><path d="M3 8h5V3m13 5h-5V3M3 16h5v5m13-5h-5v5"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.78 2.78 0 1 1 4.5 2.25C12.6 12.1 12 12.6 12 14m0 3v.1"/></symbol>
+<symbol id="i-walk" viewBox="0 0 24 24"><circle cx="14.5" cy="3.5" r="1.7"/><path d="m6 12 1-3 4.5-2.4q1.6-.5 2.5 1l2 3.4 3 1M12 7.2l-1.5 6.4 4.4 3.3 1.2 5M10 14l-1.2 4-3.3 3.4"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7" stroke-width="2.4"/></symbol>
+<symbol id="i-turn" viewBox="0 0 24 24"><path d="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5"/></symbol>
+</defs></svg>
+<header><button id="home" title="처음으로" aria-label="산스 매장 첫 화면"><img src="./assets/sans.svg" alt="SANS"></button><span class="place">더현대 서울 B1</span>
+<div id="swaps" role="group" aria-label="시안과 소재">
+<nav id="layouts" aria-label="공간 배치"></nav><div id="tones" role="group" aria-label="마감"></div>
+</div>
+<div class="tools">
+<a class="glass compare" id="photos" href="./photos.html" title="같은 시점의 여섯 시안 비교"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 12h18m-9-8v16"/></svg>사진 비교</a>
+<button class="glass" id="map" aria-label="평면도 열기" title="평면도 (M)"><svg><use href="#i-map"/></svg><span>평면도</span></button>
+<button class="glass round" id="help" aria-label="조작 방법" title="조작 방법"><svg><use href="#i-help"/></svg></button>
+<button class="glass round" id="full" aria-label="전체 화면" title="전체 화면 (F)"><svg><use href="#i-full"/></svg></button>
+</div></header>
+<button type="button" id="mini" aria-label="현재 위치와 방향, 평면도 확대" title="평면도 확대">
+<svg id="miniSvg" viewBox="-4.22 -4.8 8.44 7.3" aria-hidden="true">
+ <defs>
+  <radialGradient id="range"><stop offset="5%" stop-color="#85ffe0" stop-opacity=".72"/><stop offset="100%" stop-color="#85ffe0" stop-opacity=".01"/></radialGradient>
+ </defs>
+ <g transform="scale(1,-1)" stroke-linejoin="miter" stroke-linecap="butt">
+  <path d="M-3.4 0V4.05H3.4V0Z" fill="#ffffff10"/>
+  <path d="M-3.4 0V4.05H3.4V0H2.4M-3.4 0H-2.4" stroke="#e6e7e6" stroke-width=".076"/>
+  <path d="M-3.4 .11H-3.1V3.65H3.1V.11H3.4V4.05H-3.4Z" fill="#c5c9c7" opacity=".73"/>
+  <path d="M-2.4 0H2.4" stroke="#eee8" stroke-width=".045" stroke-dasharray=".10 .11"/>
+  <path class="base-path" fill="#989b9b"/><path class="tower-path" fill="#313735" stroke="#edecd9" stroke-width=".036"/>
+  <path id="guide" stroke="#6ff6d9" fill="none" stroke-width=".064" stroke-dasharray=".12 .09"/>
+  <path class="screen-path" fill="none" stroke="#fff6d9" stroke-width=".149"/>
+ </g>
+ <g id="miniEye">
+  <path id="beam" fill="url(#range)"/>
+  <circle r=".202" fill="#8affe1" stroke="#0b2622" stroke-width=".082"/>
+  <path d="M0 -.58L.213 -.279 0 -.333 -.213 -.279Z" fill="#8affe1" stroke="#092e26" stroke-width=".04"/>
+ </g>
+</svg><span id="miniPlace"></span>
+</button>
+<button class="glass" id="stopWalk" hidden>동선 걷기 정지</button>
+<div id="hint"><svg><use href="#i-turn"/></svg><span>드래그하여 둘러보기</span></div>
+<div class="stick" id="joy" role="group" aria-label="위치 이동 조이스틱" title="위치 이동 · WASD"><i><svg><use href="#i-walk"/></svg></i></div>
+<div class="stick" id="look" role="group" aria-label="시점 이동 조이스틱" title="시점 이동 · IJKL"><i><svg><use href="#i-eye"/></svg></i></div>
+<footer>
+<div id="caption" aria-live="polite"><div id="index"></div><h1></h1></div>
+<div id="dock">
+<button id="fold" type="button" aria-controls="rail" aria-expanded="true" aria-label="사진 접기" title="사진 접기"><svg><use href="#i-up"/></svg></button>
+<nav id="rail" class="glass" aria-label="사진으로 위치 이동"></nav>
+</div>
+</footer>
+<div id="notice" role="status"></div>
+<div id="loading"><img src="./assets/sans.svg" alt="SANS"><div></div></div>
+</main>
+<dialog id="panel">
+<div class="dialogtop"><h2>평면도</h2><button class="round" aria-label="닫기" id="close"><svg><use href="#i-close"/></svg></button></div>
+<section id="mapbody"><div id="plan">
+<svg viewBox="0 0 400 460">
+<g transform="translate(200 204) scale(42 -42)">
+ <path d="M-3.4 0V4.05H3.4V0H2.4M-3.4 0H-2.4" stroke="#171815" stroke-width=".09" fill="none"/>
+ <path d="M-3.4 .11H-3.1V3.65H3.1V.11H3.4V4.05H-3.4Z" fill="#575750"/>
+ <path class="base-path" fill="#989b9b"/><path class="tower-path" fill="#313735" stroke="#edecd9" stroke-width=".036"/>
+  <path class="screen-path" stroke="#38291d" fill="none" stroke-width=".115"/>
+ <path id="outerLine" fill="none" stroke="#227364" stroke-width=".052" stroke-dasharray=".10 .07"/>
+ <path id="innerLine" fill="none" stroke="#9c532d" stroke-width=".052" stroke-dasharray=".10 .07"/>
+ <path d="M-2.4 0H2.4" stroke="#817c74" stroke-width=".035" stroke-dasharray=".09 .085"/>
+</g>
+<path id="leaders" fill="none" stroke="#212320" stroke-width="1"/><g class="planlabel"><text x="200" y="46" fill="white" font-size="11">틴케이스</text><text x="38" y="137" transform="rotate(-90,38,137)">담금주 · 보틀</text><text x="362" y="137" transform="rotate(90,362,137)">담금주 · 보틀</text><text x="200" y="290">입구</text></g></svg>
+<div id="compass"></div></div>
+<div id="measures"></div><p id="selection"></p><div id="mapActions"><button id="toView">이 위치에서 보기</button></div>
+<div id="routes"><button id="innerWalk">중앙 동선 걷기</button><button id="outerWalk">외곽 동선 걷기</button></div></section>
+<section id="tips">
+<div><b>여섯 시안 비교</b><p>A, B, C로 배치를 정하고 소재를 눌러 마감을 바꿉니다. 사진 비교에서는 같은 각도로 여섯 시안을 나란히 볼 수 있습니다.</p></div>
+<div><b>시선 바꾸기</b><p>화면을 누른 채 상하좌우로 움직이세요. 마우스 휠이나 두 손가락으로 확대할 수 있습니다.</p></div>
+<div class="walk-tip"><b>자유 이동</b><p>왼쪽 원을 밀어 걷고 오른쪽 원을 밀어 시선을 돌리세요. 두 손으로 동시에 조작할 수 있습니다. 키보드에서는 WASD 또는 방향키로 걷고 IJKL로 둘러보세요.</p></div>
+<div class="walk-tip"><b>동선 따라 걷기</b><p>평면도에서 중앙 또는 외곽 동선을 선택하세요. 이동하거나 시선을 돌리면 원하는 위치에서 멈춥니다.</p></div>
+<div><b>사진으로 이동</b><p>하단 사진을 누르거나 숫자 1–9를 눌러 해당 위치로 이동하세요. 걷는 동안 사진이 숨겨지고 멈추면 다시 나타납니다. 화살표로 접어 두거나 펼칠 수 있습니다.</p></div>
+</section>
+</dialog>
+<script type="module" src="./app.js?v=ae7b2300c"></script>
+</body></html>
