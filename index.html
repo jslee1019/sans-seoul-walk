@@ -151,8 +151,64 @@ footer{bottom:var(--foot);justify-content:center}
 #plan button:last-child.on{background:#121512;box-shadow:0 0 0 2px white,0 0 0 4px #246350}
 @media(pointer:coarse){#checkoutDoor kbd{display:none}}
 @media(max-width:552px){#checkoutDoor{top:calc(var(--top) + 95px);font-size:12px;padding:0 12px;min-height:36px}}
-@media(max-height:540px) and (min-width:553px){#checkoutDoor{top:calc(var(--top) + 48px);font-size:12px;padding:0 11px;min-height:32px}}</style>
-<link rel="preload" href="./walk-alt/tour-9a59deb07af9.js" as="script">
+@media(max-height:540px) and (min-width:553px){#checkoutDoor{top:calc(var(--top) + 48px);font-size:12px;padding:0 11px;min-height:32px}}
+/* Keep the colour rail next to the ceiling alternatives without covering the ceiling. */
+#ceilingLight{
+ --lamp:#fff8ed;--rail:linear-gradient(90deg,#ffc886,#ffe3bb 25%,#fff9e9 47%,#dbfff5 72%,#c0ffee);
+ display:flex;align-items:center;gap:10px;padding:0 15px;position:relative;
+ font:600 12px/1 Arial,sans-serif;letter-spacing:.02em;white-space:nowrap;
+ color:white;background:rgba(19,20,18,.79);pointer-events:auto;
+}
+#space:not(.walking) #ceilingLight{display:none}
+#ceilingLight span:first-child{color:#ffddae}
+#ceilingLight span:nth-of-type(2){color:#c0ffee}
+#ceilingColor{flex:1 1 auto;min-width:0;width:100%;height:100%;margin:0;padding:0;cursor:ew-resize;border:0;background:transparent;appearance:none;-webkit-appearance:none;outline:none;touch-action:none;accent-color:var(--lamp)}
+#ceilingColor::-webkit-slider-runnable-track{height:8px;background:var(--rail);border-radius:99px}
+#ceilingColor::-moz-range-track{height:8px;background:var(--rail);border-radius:99px}
+#ceilingColor::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:20px;height:20px;margin-top:-6px;border-radius:50%;background:var(--lamp);border:2px solid #242622;box-shadow:0 0 0 1.5px white,0 1px 5px #0007}
+#ceilingColor::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border:2px solid #242622;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 1.5px white,0 1px 5px #0007}
+#ceilingColor:focus-visible{outline:2px solid #c0ffee;outline-offset:3px;border-radius:16px}
+#lightValue{position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 7px);font:600 12px/1.2 system-ui,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums;pointer-events:none;background:#141513e8;padding:6px 12px;color:var(--lamp);border-radius:18px;opacity:0;transition:opacity .12s}
+#ceilingLight.adjusting #lightValue,#ceilingLight:active #lightValue{opacity:1}
+@media(min-width:1101px){
+ .walking .tools{margin-left:22px;flex:1;pointer-events:none}
+ .walking .tools>*{pointer-events:auto}
+ .walking #alts{position:static}
+ .walking #ceilingLight{flex:0 1 372px;min-width:232px;margin:0 auto}
+}
+@media(max-width:1100px){
+ #ceilingLight{position:absolute;left:0;top:52px;height:40px;width:300px}
+ #checkoutDoor{top:calc(var(--top) + 102px)}
+}
+@media(min-width:678px) and (max-width:1100px){
+ #checkoutDoor{left:calc(var(--edge) + 310px);top:calc(var(--top) + 52px);min-height:40px}
+}
+@media(max-width:677px){
+ #ceilingLight{gap:8px;font-size:11px;padding:0 12px;top:46px;width:259px;height:38px}
+ #checkoutDoor{top:calc(var(--top) + 92px)}
+}
+@media(max-width:552px){
+ #ceilingLight{top:91px;width:min(304px,calc(100% - 101px));height:39px}
+ #checkoutDoor{top:calc(var(--top) + 139px)}
+}
+@media(max-width:375px){#ceilingLight{gap:6px;font-size:10px;padding:0 9px}}
+@media(max-height:540px) and (min-width:553px){
+ #ceilingLight{top:48px;height:34px;width:248px;font-size:11px}
+ #checkoutDoor{top:calc(var(--top) + 48px);left:calc(var(--edge) + 256px);min-height:34px}
+}
+@media(max-height:540px) and (min-width:1101px){#ceilingLight{top:0;height:44px;width:auto}}
+@media(max-height:500px) and (max-width:552px){
+ #ceilingLight{top:79px;width:224px;height:34px}
+ #checkoutDoor{top:calc(var(--top) + 119px)}
+}
+@media(max-width:930px){#space.walking #hint,#space.walking #notice{top:auto;bottom:calc(var(--foot) + 150px);left:50%;max-width:calc(100% - 26px);transform:translateX(-50%);white-space:normal;text-align:center}}
+@media(prefers-reduced-motion:reduce){#lightValue{transition:none}}
+/* The checkout action occupies the next row only on small screens. */
+@media(max-width:552px),(min-width:553px) and (max-width:677px) and (min-height:541px){
+ #space:has(#checkoutDoor:not([hidden])) #lightValue{top:calc(100% + 55px)}
+}
+@media(hover:hover){#ceilingLight:hover #lightValue{opacity:1}}</style>
+<link rel="preload" href="./walk-alt/tour-fa1066d4374d.js" as="script">
 </head>
 <body>
 <main id="space" aria-label="산스 매장 가상 투어">
@@ -176,6 +232,7 @@ footer{bottom:var(--foot);justify-content:center}
 <div class="tools">
 
 <div id="alts" class="glass" role="group" aria-label="천장 조명"><button disabled data-alt="1" title="ALT 1 · 기본" aria-label="ALT 1 기본">ALT 1<span>기본</span></button><button disabled data-alt="2" title="ALT 2 · 원기둥" aria-label="ALT 2 원기둥">ALT 2<span>원기둥</span></button><button disabled data-alt="3" title="ALT 3 · 분화구형" aria-label="ALT 3 분화구형">ALT 3<span>분화구형</span></button></div>
+<div id="ceilingLight" class="glass"><span aria-hidden="true">3000K</span><input id="ceilingColor" type="range" min="0" max="100" step="0.1" value="0" aria-label="천장 조명 색상" aria-describedby="lightTip"><span aria-hidden="true">#C0FFEE</span><output for="ceilingColor" id="lightValue" aria-hidden="true"></output></div>
 <div id="finishes" class="glass" role="group" aria-label="곡면 프레임"><button disabled data-finish="black" title="양쪽 블랙우드 프레임"><i></i>블랙우드</button><button disabled data-finish="steel" title="양쪽 스테인리스 프레임"><i></i>스테인리스</button></div>
 <button class="glass" id="map" aria-label="평면도 열기" title="평면도 (M)"><svg><use href="#i-map"/></svg><span>평면도</span></button>
 <button class="glass round" id="help" aria-label="조작 방법" title="조작 방법"><svg><use href="#i-help"/></svg></button>
@@ -229,11 +286,11 @@ footer{bottom:var(--foot);justify-content:center}
 <div class="walk-tip"><b>자유 이동</b><p>왼쪽 원을 밀어 걷고 오른쪽 원을 밀어 시선을 돌리세요. 두 손으로 동시에 조작할 수 있습니다. 키보드에서는 WASD 또는 방향키로 걷고 IJKL로 둘러보세요.</p></div>
 <div><b>사진으로 이동</b><p>하단 사진을 누르거나 숫자 1–9, 0를 눌러 해당 위치로 이동하세요. 걷는 동안 사진이 숨겨지고 멈추면 다시 나타납니다. 화살표로 접어 두거나 펼칠 수 있습니다.</p></div>
 
-<div><b>천장과 프레임</b><p>천장 3안과 곡면 프레임 2종은 같은 시점에서 비교할 수 있습니다. 4번은 천장, 8번은 바 뒤쪽의 매립 슬롯입니다.</p></div>
+<div><b>천장과 프레임</b><p>천장 3안과 곡면 프레임 2종은 같은 시점에서 비교할 수 있습니다. 4번은 천장, 8번은 바 뒤쪽의 매립 슬롯입니다.</p><p class="walk-tip" id="lightTip">상단 슬라이더를 드래그해 천장 조명을 3000K에서 #C0FFEE까지 조절하세요. 색을 고른 후 주소를 복사하면 같은 조명으로 열립니다.</p></div>
 <div><b>후면 계산대</b><p>하단 계산대 사진이나 평면도에서 이동할 수 있습니다. 숫자 0으로도 바로 이동합니다.</p><p class="walk-tip">계산대 앞에서 화면 왼쪽 위 버튼이나 E 키로 문을 열고 닫을 수 있습니다.</p></div>
 <div class="walk-tip"><label for="distortion"><b>화면 가장자리 왜곡 보정</b><output id="val">72%</output></label><input id="distortion" type="range" min="0" max="100" value="72"></div>
 </section>
 </dialog>
 
-<script defer src="./walk-alt/tour-9a59deb07af9.js"></script>
+<script defer src="./walk-alt/tour-fa1066d4374d.js"></script>
 </body></html>
